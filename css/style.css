@@ -834,6 +834,7 @@ kbd {
 .cam-note { margin: 0; font-size: var(--fs-small); color: var(--text-muted); }
 .cam-note:empty { display: none; }
 .cam-panel .dt-btn { align-self: flex-start; }
+.cam-links { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 
 /* ---------- 카메라 오류 안내 ---------- */
 .cam-error {

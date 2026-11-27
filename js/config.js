@@ -19,6 +19,30 @@ export const CONFIG = {
     mirror: true,         // 거울 모드(좌우 반전) 기본값
   },
 
+  // ---------- 휴대폰 무선 카메라 (7단계, 시험 중) ----------
+  //  아이폰 카메라 영상을 WebRTC로 바로 받아요. 영상은 실시간으로만 오가고 저장하지 않아요.
+  //  연결 도우미: PeerJS 공개 서버(무료, 가입 없음). 연결 정보만 주고받고 영상은 지나가지 않아요.
+  //  영상은 휴대폰과 컴퓨터가 직접 주고받아요(STUN으로 서로의 바깥 주소를 찾음, 무료, 가입 없음).
+  //  학교망이 직접 연결을 막으면 중계(TURN) 서버가 필요해요. 가입 없이 쓰는 무료 중계는 지금 없어서
+  //  turnServers는 비워 뒀어요. 필요하면 무료 가입 서비스의 주소와 비밀번호를 여기에 넣어요.
+  phone: {
+    peerjsUrl: 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
+    qrUrl: 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js',
+    publicBase: 'https://arabi817.github.io/body-game/',  // 내 컴퓨터(localhost)에서 시험할 때 휴대폰이 열 주소
+    iceServers: [
+      { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+      { urls: 'stun:stun.cloudflare.com:3478' },
+    ],
+    turnServers: [],      // 예: [{ urls: 'turn:주소:3478', username: '아이디', credential: '비밀번호' }]
+    iceTimeoutSec: 20,    // 휴대폰이 붙고 이 시간 안에 영상 길이 안 열리면 '막혔어요'
+    width: 1280,          // 휴대폰에 요청할 해상도
+    height: 720,
+    fps: 30,
+    lostSec: 2.5,         // 영상이 이만큼 멈추면 '연결이 끊겼어요'
+    goodMs: 200,          // 지연이 이보다 짧으면 '게임에 쓰기 좋아요'
+    okMs: 400,            // 이보다 짧으면 '쓸 수는 있어요', 길면 '느려요'
+  },
+
   // ---------- 동작 인식(MediaPipe) ----------
   detect: {
     quality: 'lite',      // 'lite' = 빠름(기본), 'full' = 정확도 우선

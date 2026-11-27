@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121418" media="(prefers-color-scheme: dark)">
+<meta name="robots" content="noindex">
+<title>휴대폰 카메라 연결 시험</title>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/controls.css">
+<link rel="stylesheet" href="css/phone.css">
+</head>
+<body class="pc ui">
+<main class="ct">
+  <header class="ct-head">
+    <div>
+      <p class="kicker">몸으로 게임하기, 7단계 시험</p>
+      <h1>휴대폰 카메라 연결 시험</h1>
+    </div>
+    <a class="dt-btn dt-btn--ghost dt-btn--s" href="./">게임 화면으로 가기</a>
+  </header>
+
+  <div class="ct-body">
+    <section class="ct-side" aria-label="연결 방법">
+      <ol class="ct-steps">
+        <li><b>아이폰 카메라 앱으로 아래 QR을 찍어요</b><span>노란 주소를 누르면 Safari가 열려요.</span></li>
+        <li><b>카메라 켜고 연결하기를 눌러요</b><span>카메라 허용 창이 나오면 허용을 눌러요.</span></li>
+        <li><b>휴대폰을 가로로 세워 놓아요</b><span>오른쪽에 영상과 지연 시간이 나와요.</span></li>
+      </ol>
+      <div class="ct-qr"><canvas id="qr" aria-label="휴대폰 연결 QR 코드"></canvas></div>
+      <p class="ct-url"><span id="url">연결 주소를 만들고 있어요</span>
+        <button class="dt-btn dt-btn--weak dt-btn--xs" id="btn-copy" type="button">주소 복사하기</button></p>
+      <label class="ui-switch-row" id="relay-row" hidden>
+        <span>중계 서버만 쓰기<small>직접 연결이 안 될 때, 중계로는 되는지 시험해요. 바꾸면 QR이 새로 나와요.</small></span>
+        <input type="checkbox" role="switch" class="dt-switch-l" id="relay">
+      </label>
+      <p class="ct-note" id="privacy"></p>
+    </section>
+
+    <section class="ct-main" aria-label="받은 영상">
+      <div class="status" id="status" data-state="loading" role="status" aria-live="polite">
+        <span class="dot" aria-hidden="true"></span>
+        <div><b id="status-text">연결을 준비하고 있어요</b><small id="status-sub"></small></div>
+      </div>
+      <div class="ct-video">
+        <video id="video" playsinline muted autoplay></video>
+        <div class="ct-overlay" id="overlay"><b id="overlay-title">휴대폰을 기다리고 있어요</b><span id="overlay-sub">QR을 찍고 휴대폰에서 연결하기를 눌러 주세요.</span></div>
+      </div>
+      <p class="ct-verdict" id="verdict" data-level="none">연결되면 게임에 쓸 만한지 알려 드려요</p>
+      <dl class="ct-stats">
+        <div class="big"><dt id="lat-label">지연 시간</dt><dd id="s-lat">-</dd></div>
+        <div><dt>연결 방식</dt><dd id="s-route">-</dd></div>
+        <div><dt>왕복 시간</dt><dd id="s-rtt">-</dd></div>
+        <div><dt>화질</dt><dd id="s-res">-</dd></div>
+        <div><dt>받는 양</dt><dd id="s-rate">-</dd></div>
+        <div><dt>끊긴 횟수</dt><dd id="s-drops">0번</dd></div>
+        <div><dt>이 컴퓨터 망 점검</dt><dd id="s-net">점검 중</dd></div>
+      </dl>
+      <label class="ui-switch-row">
+        <span>눈으로 지연 재기<small>시계를 켜고 휴대폰으로 이 화면을 비추면, 영상 속 시계와 진짜 시계의 차이가 실제 지연이에요.</small></span>
+        <input type="checkbox" role="switch" class="dt-switch-l" id="clock-on">
+      </label>
+      <div class="ct-clock" id="clock" hidden><b id="clock-num">0.000</b><span>초 (진짜 시계)</span></div>
+    </section>
+  </div>
+</main>
+<script type="module" src="js/phone/test.js"></script>
+</body>
+</html>
