@@ -159,6 +159,8 @@ export const CONFIG = {
         smile: 0.55,             // 활짝 웃기: mouthSmileLeft/Right 평균
         wink: 0.45,              // 윙크: 감은 눈 eyeBlink
         winkOther: 0.3,          // 윙크: 뜬 눈은 이 값보다 작아야 함
+        winkGeo: 0.55,           // 윙크: 또는 눈 모양으로, 감은 눈이 평소보다 이만큼(55%) 작아지고
+        winkGeoGap: 0.3,         // 윙크: 뜬 눈이 감은 눈보다 평소 대비 30%p 넘게 더 떠 있으면 (덜 감기거나 다른 눈도 찡그리는 흔한 윙크)
         // 아래는 '평소 내 얼굴보다 얼마나 변했는지' (사람마다 무표정 값이 달라서)
         brow: 0.25,              // 눈썹 올리기: browInnerUp, browOuterUp이 평소보다 이만큼 오르면
         browGap: 0.12,           // 눈썹 올리기: 또는 눈썹과 눈 사이가 평소보다 12% 넓어지면

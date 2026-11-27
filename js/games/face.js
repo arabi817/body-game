@@ -67,6 +67,8 @@ function metrics(b, lm, aspect) {
     cheekW: cheekRatio(lm, aspect),
     browGap: browGap(lm, aspect),
     mouthW: mouthRatio(lm, aspect),
+    eyeL: eyeOpen(lm, 'left', aspect),
+    eyeR: eyeOpen(lm, 'right', aspect),
   };
 }
 // 아직 평소 값을 못 배웠을 때 쓰는 값 (모양 값은 배우기 전엔 안 씀)
@@ -74,10 +76,10 @@ const DEFAULT_BASE = { browUp: 0.12, browDown: 0.05, scrunch: 0.05, cheekPuff: 0
 // 그 표정 문제를 내는 동안에는 평소 값으로 배우지 않을 값
 const RELATED = {
   open: ['mouthW', 'cheekW', 'pucker'],
-  smile: ['mouthW', 'cheekW', 'scrunch'],
-  winkL: ['scrunch'], winkR: ['scrunch'],
+  smile: ['mouthW', 'cheekW', 'scrunch', 'eyeL', 'eyeR'],
+  winkL: ['scrunch', 'eyeL', 'eyeR'], winkR: ['scrunch', 'eyeL', 'eyeR'],
   brow: ['browUp', 'browGap', 'browDown'],
-  frown: ['browDown', 'scrunch', 'browGap', 'browUp'],
+  frown: ['browDown', 'scrunch', 'browGap', 'browUp', 'eyeL', 'eyeR'],
   tongue: ['tongue'],
   puff: ['cheekPuff', 'cheekW', 'pucker', 'mouthW'],
   pucker: ['pucker', 'mouthW', 'cheekPuff', 'cheekW'],
@@ -110,6 +112,10 @@ function detail(id, m, B) {
   if (id === 'brow') return `눈썹 ${r('browUp')}, 눈썹 높이 ${g('browGap')}`;
   if (id === 'tongue') return m.tongue == null ? '입술 색을 못 찾아요 (얼굴을 밝게)' : `혀 길이 ${B.tongue == null ? '배우는 중' : r('tongue')}`;
   if (id === 'frown') return `눈썹 내림 ${r('browDown')}, 찡긋 ${r('scrunch')}, 눈썹 높이 ${g('browGap')}`;
+  if (id === 'winkL' || id === 'winkR') {
+    const open = k => (B[k] ? `${Math.round((m[k] / B[k]) * 100)}%` : '배우는 중');
+    return `눈 뜬 정도 (평소 대비) 왼 ${open('eyeL')}, 오 ${open('eyeR')}`;
+  }
   return '';
 }
 // 입술 쭉: 입술 값이 평소보다 오르거나, 입 너비가 평소보다 좁아지면
@@ -129,13 +135,24 @@ function frown(m, B, T) {
 }
 
 // 윙크: 한쪽 눈만 감았는지 + 그 눈이 학생의 어느 쪽 눈인지
-function wink(b, face, T, side, aspect) {
+//  ① 표정 값(eyeBlink): 눈을 꼭 감아도 0.5~0.6 정도라, 덜 감기거나 다른 눈도 찡그리면 놓쳐요
+//  ② 눈 모양: 평소 내 눈보다 얼마나 작아졌는지. 감은 눈은 평소의 20~30%, 뜬 눈은 70~80%로 차이가 커요
+//  둘 중 하나만 넘어도 성공. 두 눈을 다 감거나 웃으며 둘 다 찡그리면 ②는 두 눈 차이가 없어서 안 넘어요
+function wink(b, face, T, side, aspect, m, B) {
   const bl = b.eyeBlinkLeft || 0, br = b.eyeBlinkRight || 0;
   const hi = Math.max(bl, br), lo = Math.min(bl, br);
   let ratio = hi / T.wink;
   if (lo > T.winkOther) ratio = Math.min(ratio, 0.6); // 두 눈을 다 감으면 윙크가 아님
   const closed = eyeOpen(face.lm, 'left', aspect) < eyeOpen(face.lm, 'right', aspect) ? 'left' : 'right';
-  return closed === side ? ratio : Math.min(ratio, 0.3);
+  const byBlink = closed === side ? ratio : Math.min(ratio, 0.3);
+  return Math.max(byBlink, winkShape(m, B, T, side));
+}
+// ② 눈 모양 점수: 감을 눈이 평소보다 winkGeo만큼 작아지고, 다른 눈이 winkGeoGap만큼 더 떠 있어야 1
+function winkShape(m, B, T, side) {
+  if (!m || !B?.eyeL || !B?.eyeR) return 0;
+  const rL = m.eyeL / B.eyeL, rR = m.eyeR / B.eyeR;
+  const [shut, open] = side === 'left' ? [rL, rR] : [rR, rL];
+  return Math.max(0, Math.min((1 - shut) / T.winkGeo, (open - shut) / T.winkGeoGap));
 }
 
 // 표정 목록: 이름, 도움말, 안내 그림 값, 점수(1 이상이면 통과)
@@ -143,8 +160,8 @@ function wink(b, face, T, side, aspect) {
 export const EXPRS = [
   { id: 'open', name: '입 크게 벌리기', sub: '아~ 하고 크게', pic: () => ({ jaw: 0.95 }), score: (b, f, T) => (b.jawOpen || 0) / T.open },
   { id: 'smile', name: '활짝 웃기', sub: '이가 보이게 활짝', pic: () => ({ smile: 1, jaw: 0.25 }), score: (b, f, T) => avg(b, 'mouthSmileLeft', 'mouthSmileRight') / T.smile },
-  { id: 'winkL', name: '왼쪽 눈 윙크', sub: '내 왼쪽 눈만 감기', pic: m => (m ? { blinkL: 1, smile: 0.4 } : { blinkR: 1, smile: 0.4 }), score: (b, f, T, a) => wink(b, f, T, 'left', a) },
-  { id: 'winkR', name: '오른쪽 눈 윙크', sub: '내 오른쪽 눈만 감기', pic: m => (m ? { blinkR: 1, smile: 0.4 } : { blinkL: 1, smile: 0.4 }), score: (b, f, T, a) => wink(b, f, T, 'right', a) },
+  { id: 'winkL', name: '왼쪽 눈 윙크', sub: '내 왼쪽 눈만 감기', pic: m => (m ? { blinkL: 1, smile: 0.4 } : { blinkR: 1, smile: 0.4 }), score: (b, f, T, a, c) => wink(b, f, T, 'left', a, c?.m, c?.B) },
+  { id: 'winkR', name: '오른쪽 눈 윙크', sub: '내 오른쪽 눈만 감기', pic: m => (m ? { blinkR: 1, smile: 0.4 } : { blinkL: 1, smile: 0.4 }), score: (b, f, T, a, c) => wink(b, f, T, 'right', a, c?.m, c?.B) },
   { id: 'brow', name: '눈썹 올리기', sub: '깜짝 놀란 것처럼', pic: () => ({ brow: 1, jaw: 0.15 }), score: (b, f, T, a, c) => browUp(c.m, c.B, T) },
   { id: 'puff', name: '볼 빵빵', sub: '볼에 바람 가득', pic: () => ({ puff: 1 }), score: (b, f, T, a, c) => puff(c.m, c.B, T, b) },
   { id: 'pucker', name: '입술 쭉', sub: '뽀뽀하듯 내밀기', pic: () => ({ pucker: 1 }), score: (b, f, T, a, c) => pucker(c.m, c.B, T, b) },
@@ -241,6 +258,7 @@ export default class FaceGame {
           if (!rate || skip.includes(k) || typeof v !== 'number' || !Number.isFinite(v)) continue;
           if (mouthBusy && (k === 'mouthW' || k === 'cheekW' || k === 'pucker' || k === 'cheekPuff' || k === 'tongue')) continue;
           if (v === 0 && (k === 'mouthW' || k === 'cheekW' || k === 'browGap')) continue;
+          if ((k === 'eyeL' || k === 'eyeR') && B[k] && v < B[k] * 0.75) continue; // 눈 깜빡임, 찡그림은 평소 눈으로 안 배움
           B[k] = B[k] == null ? v : B[k] + (v - B[k]) * Math.min(1, dt * rate);
         }
       }
