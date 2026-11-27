@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#17131F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="웹캠으로 몸, 손, 얼굴을 인식해서 플레이하는 교실용 동작인식 게임 모음">
+<title>몸으로 게임하기</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FFD400'/%3E%3Ccircle cx='32' cy='17' r='7' fill='%2317131F'/%3E%3Cpath d='M32 26v16M18 22l14 6 14-6M32 42l-9 14M32 42l9 14' stroke='%2317131F' stroke-width='6' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/BlackHanSans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/Jua.woff2" as="font" type="font/woff2" crossorigin>
+<!-- 선생님 화면용 당토 디자인 토큰과 부품을 먼저, 게임 화면 스타일을 나중에 불러와요 -->
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/controls.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <!-- 카메라 영상 (화면에는 캔버스로 그려요. 녹화·저장하지 않아요) -->
+  <video id="cam" playsinline webkit-playsinline muted autoplay></video>
+  <canvas id="stage"></canvas>
+
+  <!-- ===================== 1. 오프닝 ===================== -->
+  <section class="screen" id="scr-opening">
+    <div class="op-ready">
+      <div class="op-spot"></div>
+      <p class="op-kicker">교실 동작인식 게임쇼</p>
+      <h1 class="op-mini cap-text" data-text="몸으로 게임하기">몸으로 게임하기</h1>
+      <button class="op-start" id="btn-start" aria-label="시작하기"><span>시작</span></button>
+      <p class="op-hint">화면을 클릭하거나 <kbd>스페이스바</kbd>를 눌러 주세요</p>
+      <p class="op-privacy" data-icon="lock">카메라 영상은 이 컴퓨터 안에서만 쓰이고 저장되지 않아요</p>
+    </div>
+    <div class="op-title">
+      <div class="sunburst"></div>
+      <div class="op-flash"></div>
+      <div class="op-words">
+        <div class="op-line1"><span class="ch" data-text="몸">몸</span><span class="ch" data-text="으">으</span><span class="ch" data-text="로">로</span></div>
+        <div class="op-line2"><span class="ch" data-text="게">게</span><span class="ch" data-text="임">임</span><span class="ch" data-text="하">하</span><span class="ch" data-text="기">기</span></div>
+        <div class="op-sub">오늘의 코너 8개 대기 중!</div>
+      </div>
+      <p class="op-skip">클릭하면 넘어가요</p>
+    </div>
+  </section>
+
+  <!-- ===================== 2. 카메라 준비 ===================== -->
+  <section class="screen" id="scr-camera">
+    <!-- 선생님이 조작하는 패널 (당토 디자인) -->
+    <div class="cam-panel ui">
+      <h2>카메라 준비</h2>
+      <label class="ui-field">
+        <span>카메라</span>
+        <select id="cam-select"><option>카메라를 찾고 있어요</option></select>
+      </label>
+      <label class="ui-switch-row">
+        <span>거울 모드 (좌우 반전)</span>
+        <input type="checkbox" role="switch" id="cam-mirror">
+      </label>
+      <p class="cam-note" id="cam-note"></p>
+      <button class="dt-btn dt-btn--weak dt-btn--s" id="btn-cam-settings" data-icon="gear">설정 열기</button>
+    </div>
+
+    <div class="signal" id="signal" data-level="red" aria-label="인식 신호등">
+      <i class="lamp red"></i><i class="lamp yellow"></i><i class="lamp green"></i>
+    </div>
+
+    <ul class="checklist" id="checklist">
+      <li data-k="full">머리부터 발끝까지</li>
+      <li data-k="dist">거리 알맞음</li>
+      <li data-k="center">화면 가운데</li>
+    </ul>
+
+    <div class="guide" id="guide" data-level="red"><span class="cap-text" data-text="화면 앞에 서 주세요">화면 앞에 서 주세요</span></div>
+
+    <button class="btn btn-yellow btn-next" id="btn-cam-next" data-hover>게임 고르러 가기</button>
+
+    <div class="cam-error ui" id="cam-error" role="alert" hidden>
+      <span class="cam-error-icon" data-icon="warn" aria-hidden="true"></span>
+      <h3>카메라를 켜지 못했어요</h3>
+      <p></p>
+      <div class="cam-error-actions">
+        <button class="dt-btn dt-btn--primary" id="btn-cam-retry">카메라 다시 켜기</button>
+        <a class="dt-btn dt-btn--ghost" href="?debug=1">카메라 없이 시험하기</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 3. 게임 선택 ===================== -->
+  <section class="screen" id="scr-menu">
+    <header class="menu-head">
+      <div class="menu-logo cap-text" data-text="몸으로 게임하기">몸으로 게임하기</div>
+      <div class="menu-hint">
+        <b>코너를 골라 주세요</b>
+        <span data-icon="hand">손을 카드 위에 2초 올려두거나, 마우스로 눌러요</span>
+      </div>
+      <div class="menu-tools">
+        <button class="tool" id="btn-records" data-icon="trophy">기록</button>
+        <button class="tool" id="btn-camera" data-icon="camera">카메라</button>
+        <button class="tool" id="btn-settings" data-icon="gear">설정</button>
+      </div>
+    </header>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <!-- ===================== 4. 인원 선택 ===================== -->
+  <section class="screen" id="scr-players">
+    <button class="back" id="btn-players-back" data-hover data-icon="back">다른 게임 고르기</button>
+    <div class="players-head">
+      <span class="corner-tag" id="players-no">코너</span>
+      <h2 id="players-title"></h2>
+      <p>몇 명이 할까요?</p>
+    </div>
+    <div class="players-choice">
+      <button class="pchoice" id="pchoice-1" data-mode="1" data-hover>
+        <span class="pchoice-art"></span>
+        <b>혼자 도전</b>
+        <span>1인용</span>
+        <span class="card-dwell"></span>
+      </button>
+      <button class="pchoice two" id="pchoice-2" data-mode="2" data-hover>
+        <span class="pchoice-art"></span>
+        <b>둘이 대결</b>
+        <span>2인용, 왼쪽이 1P이고 오른쪽이 2P</span>
+        <span class="card-dwell"></span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ===================== 4-1. 방식 고르기 (AI 가위바위보 1인용) ===================== -->
+  <section class="screen" id="scr-variant">
+    <button class="back" id="btn-variant-back" data-hover data-icon="back">인원 다시 고르기</button>
+    <div class="players-head">
+      <span class="corner-tag" id="variant-no">코너</span>
+      <h2 id="variant-title"></h2>
+      <p>어떤 방식으로 할까요?</p>
+    </div>
+    <div class="variant-list" id="variant-list"></div>
+  </section>
+
+  <!-- ===================== 4-2. 게임별 준비 (댄스: 안무와 음악 고르기, 선생님 화면) ===================== -->
+  <section class="screen" id="scr-setup"></section>
+
+  <!-- ===================== 5. 게임 방법 ===================== -->
+  <section class="screen" id="scr-howto">
+    <div class="howto-card">
+      <div class="howto-art" id="howto-art"></div>
+      <div class="howto-text">
+        <span class="corner-tag" id="howto-no"></span>
+        <h2 id="howto-title"></h2>
+        <ol class="howto-steps" id="howto-steps"></ol>
+        <p class="howto-two" id="howto-two"></p>
+        <p class="howto-dist" id="howto-dist"></p>
+        <div class="howto-safety" id="howto-safety" hidden><span data-icon="warn">주변 1m를 비워 주세요!</span></div>
+        <p class="howto-heavy" id="howto-heavy" hidden>이 기기에서는 느려질 수 있어요</p>
+      </div>
+    </div>
+    <div class="howto-bottom">
+      <div class="presence">
+        <span class="pres p1" id="pres-1">1P</span>
+        <span class="pres p2" id="pres-2">2P</span>
+      </div>
+      <div class="howto-progress" id="howto-progress"><i></i></div>
+      <span class="howto-skip">클릭하거나 스페이스바를 누르면 바로 시작</span>
+    </div>
+  </section>
+
+  <!-- ===================== 6~7. 게임 ===================== -->
+  <section class="screen" id="scr-play"></section>
+
+  <!-- ===================== 8. 결과 ===================== -->
+  <section class="screen" id="scr-result"></section>
+
+  <!-- 예능 자막이 뜨는 곳 -->
+  <div id="captions" aria-live="polite"></div>
+
+  <!-- 일시정지 안내 -->
+  <div id="pause" hidden>
+    <div class="pause-box">
+      <div class="pause-title cap-text"></div>
+      <div class="pause-sub"></div>
+      <div class="pause-esc">ESC를 누르면 메인으로</div>
+    </div>
+  </div>
+
+  <!-- 불러오는 중 -->
+  <div id="loading" hidden>
+    <div class="loading-box"><i class="spinner"></i><span class="loading-msg">준비 중이에요</span></div>
+  </div>
+
+  <!-- 설정 (선생님 화면, 당토 디자인) -->
+  <dialog class="sheet ui" id="modal-settings" aria-labelledby="settings-title">
+    <header class="sheet-head">
+      <h2 id="settings-title">설정</h2>
+      <button class="dt-btn dt-btn--ghost dt-btn--icon" data-close data-icon="close" aria-label="닫기"></button>
+    </header>
+    <div class="sheet-body" id="settings-body"></div>
+  </dialog>
+
+  <!-- 기록 (선생님 화면, 당토 디자인) -->
+  <dialog class="sheet ui" id="modal-records" aria-labelledby="records-title">
+    <header class="sheet-head">
+      <h2 id="records-title">오늘의 TOP 5</h2>
+      <button class="dt-btn dt-btn--ghost dt-btn--icon" data-close data-icon="close" aria-label="닫기"></button>
+    </header>
+    <div class="sheet-body" id="records-body"></div>
+  </dialog>
+
+  <!-- 손 커서 -->
+  <div id="cursor" aria-hidden="true">
+    <svg viewBox="0 0 100 100"><circle class="ring-bg" cx="50" cy="50" r="44"/><circle class="ring" cx="50" cy="50" r="44"/></svg>
+    <span class="cursor-dot"></span>
+  </div>
+
+  <div id="toast" class="ui" role="status" aria-live="polite"></div>
+
+  <!-- 디버그 모드 안내 -->
+  <div id="debug-panel" hidden>
+    <b>디버그 모드</b>
+    <span><kbd>마우스</kbd> 손 커서</span>
+    <span><kbd>스페이스</kbd> 1P 입 벌리기</span>
+    <span><kbd>엔터</kbd> 2P 입 벌리기</span>
+    <span><kbd>O</kbd>/<kbd>P</kbd> 1P/2P 숨기기</span>
+    <span><kbd>ESC</kbd> 메인으로</span>
+  </div>
+
+  <!-- 세로 화면 안내 (아이폰·아이패드) -->
+  <div id="rotate-notice">
+    <div class="rotate-phone"></div>
+    <p>가로로 돌려주세요</p>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# 음악·영상 파일은 GitHub에 올리지 않아요
+/local-media/*
+!/local-media/README.txt
+
+# 운영체제·동기화 프로그램이 만드는 파일
+Thumbs.db
+desktop.ini
+.DS_Store
+@eaDir/
+#recycle/
+.SynologyWorkingDirectory/
+
+# 개인 설정
+.claude/settings.local.json
