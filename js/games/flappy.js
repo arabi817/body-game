@@ -31,6 +31,13 @@ function circleRect(cx, cy, r, x, y, w, h) {
   return (cx - nx) ** 2 + (cy - ny) ** 2 < r * r;
 }
 const mod = (a, n) => ((a % n) + n) % n;
+const SKY = '#5DC8FC';
+// 언덕 두 겹: f = 움직이는 속도, base = 평균 높이, amp = 높낮이, k = 언덕 폭 (작을수록 완만)
+const HILLS = [
+  { f: 0.18, base: 0.65, amp: 0.06, k: 2.6, color: '#8FD65E' },
+  { f: 0.35, base: 0.755, amp: 0.04, k: 3.4, color: '#66BB4A' },
+];
+const hillY = (L, u) => L.base - L.amp * (Math.sin(u * L.k) * 0.7 + Math.sin(u * L.k * 0.53 + 2) * 0.3);
 
 export function titleFor(score) {
   let t = '';
@@ -333,85 +340,81 @@ export default class FlappyGame {
   }
 
   #drawSky(ctx, W) {
-    const g = ctx.createLinearGradient(0, 0, 0, GROUND);
-    g.addColorStop(0, '#69C3FF');
-    g.addColorStop(1, '#CFF1FF');
-    ctx.fillStyle = g;
+    ctx.fillStyle = SKY;
     ctx.fillRect(0, 0, W, 1);
-    // 해
-    const sx = W * 0.7, sy = 0.15;
-    ctx.fillStyle = '#FFE45C';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 0.006;
-    ctx.beginPath();
-    ctx.arc(sx, sy, 0.065, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,.55)';
-    ctx.beginPath();
-    ctx.arc(sx - 0.02, sy - 0.022, 0.018, 0, Math.PI * 2);
-    ctx.fill();
     // 구름 (천천히 움직임)
     const span = 3.4;
     for (const c of this.clouds) {
       const x = mod(c.x - this.scroll * 0.12, span) - 0.4;
-      drawCloud(ctx, x, c.y, c.s * 0.07);
+      drawCloud(ctx, x, c.y, c.s * 0.1);
     }
   }
 
   #drawHills(ctx, W) {
-    // 먼 언덕 + 학교 건물 + 가까운 언덕 (조금씩 다른 속도로 움직여 깊이감)
-    const layers = [
-      { f: 0.18, base: 0.7, amp: 0.05, k: 2.2, color: '#A9E4B9' },
-      { f: 0.35, base: 0.77, amp: 0.035, k: 3.1, color: '#7FD38E' },
-    ];
-    layers.forEach((L, li) => {
-      if (li === 1) this.#drawSchool(ctx, W);
-      ctx.fillStyle = L.color;
+    // 먼 언덕(학교가 올라앉음) + 가까운 언덕. 조금씩 다른 속도로 움직여 깊이감
+    ctx.save();
+    HILLS.forEach((L, li) => {
+      if (li === 0) this.#drawSchool(ctx, W, L);
       ctx.beginPath();
-      ctx.moveTo(0, GROUND);
-      for (let x = 0; x <= W + 0.02; x += 0.02) {
-        const u = x + this.scroll * L.f;
-        ctx.lineTo(x, L.base - L.amp * (Math.sin(u * L.k) * 0.6 + Math.sin(u * L.k * 2.3 + 1.3) * 0.4));
-      }
+      ctx.moveTo(-0.02, GROUND);
+      for (let x = -0.02; x <= W + 0.02; x += 0.01) ctx.lineTo(x, hillY(L, x + this.scroll * L.f));
       ctx.lineTo(W + 0.02, GROUND);
       ctx.closePath();
+      ctx.fillStyle = L.color;
       ctx.fill();
+      // 위쪽 능선에만 외곽선
+      ctx.beginPath();
+      for (let x = -0.02; x <= W + 0.02; x += 0.01) ctx.lineTo(x, hillY(L, x + this.scroll * L.f));
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 0.007;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
     });
+    ctx.restore();
   }
 
-  #drawSchool(ctx, W) {
-    const span = 3.1;
-    const x = mod(1.3 - this.scroll * 0.25, span) - 0.4;
-    if (x > W + 0.1) return;
-    const y = 0.74, bw = 0.32, bh = 0.13;
-    ctx.fillStyle = '#E9F3FF';
-    ctx.strokeStyle = '#7FA7C9';
-    ctx.lineWidth = 0.004;
-    ctx.fillRect(x, y - bh, bw, bh);
-    ctx.strokeRect(x, y - bh, bw, bh);
-    // 가운데 탑과 시계
-    ctx.fillRect(x + bw * 0.4, y - bh - 0.05, bw * 0.2, 0.05);
-    ctx.strokeRect(x + bw * 0.4, y - bh - 0.05, bw * 0.2, 0.05);
-    ctx.beginPath();
-    ctx.arc(x + bw * 0.5, y - bh - 0.025, 0.014, 0, Math.PI * 2);
-    ctx.fillStyle = '#fff';
+  // 학교: 가운데 세모 지붕 건물과 양옆 날개, 깃발 (먼 언덕 능선에 바닥이 묻히게 먼저 그림)
+  #drawSchool(ctx, W, L) {
+    const span = 3.1, bw = 0.2;
+    const x = mod(1.3 - this.scroll * L.f, span) - 0.4;
+    if (x > W + 0.1 || x < -bw - 0.1) return;
+    const yb = Math.max(hillY(L, x + this.scroll * L.f), hillY(L, x + bw + this.scroll * L.f)) + 0.012;
+    ctx.save();
+    ctx.lineWidth = 0.005;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = INK;
+    const box = (x0, y0, w0, h0, fill) => { ctx.fillStyle = fill; ctx.fillRect(x0, y0, w0, h0); ctx.strokeRect(x0, y0, w0, h0); };
+    box(x, yb - 0.055, bw, 0.055, '#FFFFFF');                      // 양옆 날개
+    const cx = x + bw / 2, tw = bw * 0.3;
+    box(cx - tw / 2, yb - 0.085, tw, 0.085, '#FFFFFF');            // 가운데 건물
+    ctx.beginPath();                                               // 세모 지붕
+    ctx.moveTo(cx - tw / 2 - 0.006, yb - 0.085);
+    ctx.lineTo(cx, yb - 0.115);
+    ctx.lineTo(cx + tw / 2 + 0.006, yb - 0.085);
+    ctx.closePath();
+    ctx.fillStyle = '#FFFFFF';
     ctx.fill();
     ctx.stroke();
-    // 창문
-    ctx.fillStyle = '#9CC9EA';
-    for (let r = 0; r < 2; r++) for (let c = 0; c < 6; c++) {
-      if (c === 2 || c === 3) continue;
-      ctx.fillRect(x + 0.02 + c * 0.05, y - bh + 0.022 + r * 0.05, 0.03, 0.026);
-    }
-    // 깃발
-    ctx.strokeStyle = '#7FA7C9';
-    ctx.beginPath();
-    ctx.moveTo(x + bw * 0.5, y - bh - 0.05);
-    ctx.lineTo(x + bw * 0.5, y - bh - 0.1);
+    ctx.beginPath();                                               // 동그란 창
+    ctx.arc(cx, yb - 0.066, 0.008, 0, Math.PI * 2);
+    ctx.fillStyle = SKY;
+    ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#FF8FB4';
-    ctx.fillRect(x + bw * 0.5, y - bh - 0.1, 0.03, 0.018);
+    box(cx - 0.009, yb - 0.034, 0.018, 0.034, SKY);                // 문
+    for (const k of [0.07, 0.19, 0.75, 0.87]) box(x + bw * k - 0.009, yb - 0.04, 0.018, 0.018, SKY); // 창문
+    ctx.beginPath();                                               // 깃대와 깃발
+    ctx.moveTo(cx, yb - 0.115);
+    ctx.lineTo(cx, yb - 0.152);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx, yb - 0.152);
+    ctx.lineTo(cx + 0.03, yb - 0.143);
+    ctx.lineTo(cx, yb - 0.134);
+    ctx.closePath();
+    ctx.fillStyle = '#FF3D8B';
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
   }
 
   #drawGround(ctx, W) {
@@ -568,18 +571,20 @@ function makeStack(edge, far, dir) {
 }
 
 function drawCloud(ctx, x, y, s) {
-  ctx.fillStyle = 'rgba(160,210,245,.55)';
-  blob(ctx, x + s * 0.12, y + s * 0.18, s);
-  ctx.fillStyle = '#fff';
-  blob(ctx, x, y, s);
-}
-function blob(ctx, x, y, s) {
+  const y0 = y + s * 0.35; // 평평한 바닥
+  ctx.save();
   ctx.beginPath();
-  ctx.arc(x, y, s * 0.55, Math.PI * 0.5, Math.PI * 1.5);
-  ctx.arc(x + s * 0.7, y - s * 0.45, s * 0.75, Math.PI, Math.PI * 2);
-  ctx.arc(x + s * 1.55, y - s * 0.1, s * 0.55, Math.PI * 1.3, Math.PI * 0.5);
+  ctx.arc(x + s * 0.35, y0 - s * 0.35, s * 0.35, Math.PI * 0.5, Math.PI * 1.5);
+  ctx.arc(x + s * 1.05, y0 - s * 0.55, s * 0.55, Math.PI * 1.05, Math.PI * 1.95);
+  ctx.arc(x + s * 1.75, y0 - s * 0.35, s * 0.35, Math.PI * 1.5, Math.PI * 0.5);
   ctx.closePath();
+  ctx.fillStyle = '#FFFFFF';
   ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 0.007;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawStar(ctx, x, y, r, color) {

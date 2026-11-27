@@ -25,56 +25,92 @@ export function drawRingBg(ctx, w, h, now, divider = false) {
     }
     return;
   }
-  const g = ctx.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, '#16122A');
-  g.addColorStop(1, '#2E2756');
-  ctx.fillStyle = g;
-  ctx.fillRect(-20, -20, w + 40, h + 40);
   ctx.save();
-  ctx.globalAlpha = 0.12;
-  ctx.fillStyle = '#fff';
-  for (let k = 0; k < 3; k++) {
-    const x = w * (0.2 + k * 0.3) + Math.sin(now * 0.6 + k) * w * 0.03;
+  // 남색 벽
+  ctx.fillStyle = '#141B45';
+  ctx.fillRect(-20, -20, w + 40, h + 40);
+  // 천장 조명 3개와 아래로 비추는 빛 (빛은 천천히 흔들려요)
+  const lamps = [0.18, 0.5, 0.82].map(f => w * f);
+  ctx.save();
+  ctx.globalAlpha = 0.08;
+  ctx.fillStyle = '#FFFFFF';
+  lamps.forEach((x, k) => {
+    const sway = Math.sin(now * 0.6 + k) * w * 0.03;
     ctx.beginPath();
-    ctx.moveTo(x - w * 0.02, 0);
-    ctx.lineTo(x + w * 0.02, 0);
-    ctx.lineTo(x + w * 0.12, h * 0.75);
-    ctx.lineTo(x - w * 0.12, h * 0.75);
+    ctx.moveTo(x - h * 0.05, h * 0.125);
+    ctx.lineTo(x + h * 0.05, h * 0.125);
+    ctx.lineTo(x + sway + w * 0.11, h * 0.72);
+    ctx.lineTo(x + sway - w * 0.11, h * 0.72);
     ctx.closePath();
     ctx.fill();
-  }
+  });
   ctx.restore();
-  ctx.fillStyle = '#2F7BFF';
-  ctx.beginPath();
-  ctx.moveTo(w * 0.08, h * 0.72);
-  ctx.lineTo(w * 0.92, h * 0.72);
-  ctx.lineTo(w * 1.05, h);
-  ctx.lineTo(-w * 0.05, h);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,.12)';
-  ctx.fillRect(0, h * 0.86, w, h * 0.012);
-  const posts = [w * 0.08, w * 0.92];
-  ['#FF4747', '#FFFFFF', '#2F7BFF'].forEach((c, k) => {
-    const y = h * (0.42 + k * 0.1);
+  // 관객 (머리가 살짝 들썩여요)
+  ctx.fillStyle = '#222A5C';
+  ctx.fillRect(-20, h * 0.34, w + 40, h * 0.4);
+  const heads = Math.ceil(w / (h * 0.12)) + 1;
+  for (let i = 0; i < heads; i++) {
+    const x = (i + 0.3) * (w / (heads - 1)) - w * 0.02;
+    const r = h * (0.055 + ((i * 7) % 5) * 0.006);
+    const y = h * (0.33 + ((i * 3) % 4) * 0.008) + Math.sin(now * 2.2 + i * 1.7) * h * 0.004;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // 조명 갓 (관객 앞에 그려도 위쪽이라 안 겹쳐요)
+  ctx.lineJoin = 'round';
+  for (const x of lamps) {
     ctx.strokeStyle = INK;
-    ctx.lineWidth = h * 0.016;
+    ctx.lineWidth = h * 0.008;
+    ctx.beginPath();
+    ctx.moveTo(x, -h * 0.01);
+    ctx.lineTo(x, h * 0.05);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, h * 0.125, h * 0.08, Math.PI, 0);
+    ctx.closePath();
+    ctx.fillStyle = '#2A3166';
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, h * 0.125, h * 0.052, Math.PI, 0);
+    ctx.closePath();
+    ctx.fillStyle = '#FFD54A';
+    ctx.fill();
+  }
+  // 링 바닥
+  ctx.fillStyle = '#1FA6FF';
+  ctx.fillRect(-20, h * 0.72, w + 40, h * 0.3);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = h * 0.008;
+  ctx.beginPath();
+  ctx.moveTo(-20, h * 0.72);
+  ctx.lineTo(w + 20, h * 0.72);
+  ctx.stroke();
+  // 링 줄 (빨강, 하양, 파랑)과 양 끝 기둥
+  const pw = h * 0.07, posts = [w * 0.012 + pw / 2, w * 0.988 - pw / 2];
+  ['#FF4747', '#FFFFFF', '#2F7BFF'].forEach((c, k) => {
+    const y = h * (0.445 + k * 0.095);
+    ctx.lineCap = 'butt';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = h * 0.028;
     ctx.beginPath();
     ctx.moveTo(posts[0], y);
     ctx.lineTo(posts[1], y);
     ctx.stroke();
     ctx.strokeStyle = c;
-    ctx.lineWidth = h * 0.009;
+    ctx.lineWidth = h * 0.016;
     ctx.stroke();
   });
   for (const x of posts) {
-    roundRectPath(ctx, x - h * 0.02, h * 0.36, h * 0.04, h * 0.4, h * 0.01);
-    ctx.fillStyle = '#C9CED9';
+    roundRectPath(ctx, x - pw / 2, h * 0.37, pw, h * 0.355, h * 0.016);
+    ctx.fillStyle = '#FF4747';
     ctx.fill();
-    ctx.lineWidth = h * 0.006;
+    ctx.lineWidth = h * 0.008;
     ctx.strokeStyle = INK;
     ctx.stroke();
   }
+  ctx.restore();
   if (divider) {
     ctx.strokeStyle = 'rgba(255,255,255,.3)';
     ctx.setLineDash([h * 0.03, h * 0.025]);
