@@ -145,6 +145,7 @@ export const CONFIG = {
     face: {
       difficulty: 'normal',      // 'easy' | 'normal' | 'hard' (아래 기준값에 곱하는 배율이 달라짐)
       difficultyScale: { easy: 0.8, normal: 1.0, hard: 1.2 },
+      tongueColorMargin: 0.05,   // 메롱: 볼 피부보다 이만큼 더 붉으면 입술·혀 색으로 봐요 (입술을 못 찾으면 낮춰요)
       holdSec: 0.5,              // 기준을 넘긴 채로 이 시간 동안 버티면 성공
       timeSec: 60,               // 1인: 전체 시간
       promptStartSec: 7,         // 1인: 처음 표정 하나에 주는 시간
@@ -169,7 +170,7 @@ export const CONFIG = {
         frownBrow: 0.2,          // 찡그리기: browDown이 평소보다 이만큼 오르면
         frownSneer: 0.15,        // 찡그리기: 코 찡긋(또는 눈 찡그림)이 평소보다 이만큼 오르면 (눈썹과 함께)
         frownGap: 0.1,           // 찡그리기: 또는 눈썹과 눈 사이가 평소보다 10% 좁아지면
-        tongue: 0.06,            // 메롱: 아랫입술 밑 색이 평소보다 이만큼 빨개지면 (얼굴 모델이 혀를 못 봐서 색으로 판정)
+        tongue: 0.12,            // 메롱: 입술·혀 색이 평소보다 턱 쪽으로 이만큼(눈 사이 거리의 12%) 더 내려오면 (얼굴 모델이 혀를 못 봐서 색으로 판정)
       },
       titles: [                  // 1인 칭호 (성공 개수)
         [0, '포커페이스'],

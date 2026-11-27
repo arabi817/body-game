@@ -10,6 +10,7 @@
 //  기준값은 js/config.js 의 games.face.thresholds 에서 바꿀 수 있어요.
 // =============================================================
 import { CONFIG } from '../config.js';
+import { tongueReach } from './face-tongue.js';
 import { sfx } from '../core/sound.js';
 import { clamp, pick, roundRectPath, strokeText } from '../core/util.js';
 import { drawFaceCam, drawExprFace } from '../core/draw.js';
@@ -91,8 +92,8 @@ function puff(m, B, T, b) {
   return Math.max(rise(m, B, 'cheekPuff') / T.puff, geo(m, B, 'cheekW') / T.puffWidth, rise(m, B, 'pucker') / T.puffLips);
 }
 
-// 메롱: 얼굴 모델은 혀를 못 봐요. 그래서 아랫입술 바로 밑의 색이
-// 평소 내 피부보다 얼마나 빨개졌는지로 판정해요 (혀가 나오면 그 자리가 빨갛게 돼요)
+// 메롱: 얼굴 모델은 혀를 못 봐요. 그래서 입술·혀 색(볼보다 붉은 색)이 입에서 턱 쪽으로
+// 어디까지 이어지는지를 재요 (face-tongue.js). 평소보다 턱 쪽으로 많이 내려오면 혀를 내민 것
 function tongue(m, B, T) {
   if (B.tongue == null || m.tongue == null) return 0;
   return (m.tongue - B.tongue) / T.tongue;
@@ -106,7 +107,7 @@ function detail(id, m, B) {
   if (id === 'puff') return `볼 ${r('cheekPuff')}, 너비 ${g('cheekW')}, 입술 ${r('pucker')}`;
   if (id === 'pucker') return `입술 ${r('pucker')}, 입 너비 ${g('mouthW')}`;
   if (id === 'brow') return `눈썹 ${r('browUp')}, 눈썹 높이 ${g('browGap')}`;
-  if (id === 'tongue') return m.tongue == null ? '카메라 색을 못 읽어요' : `빨간 정도 ${B.tongue == null ? '배우는 중' : r('tongue')}`;
+  if (id === 'tongue') return m.tongue == null ? '입술 색을 못 찾아요 (얼굴을 밝게)' : `혀 길이 ${B.tongue == null ? '배우는 중' : r('tongue')}`;
   if (id === 'frown') return `눈썹 내림 ${r('browDown')}, 찡긋 ${r('scrunch')}, 눈썹 높이 ${g('browGap')}`;
   return '';
 }
@@ -180,31 +181,12 @@ export default class FaceGame {
     this.#go('intro');
   }
 
-  // 아랫입술 바로 밑(입술과 턱 사이) 작은 부분의 '빨간 정도' (0~1). 영상이 없으면 undefined
-  #redness(f) {
+  // 메롱 값: 입술·혀 색이 턱 쪽으로 어디까지 내려왔는지 (눈 사이 거리 단위, 평소 약 -0.45). 못 읽으면 undefined
+  #tongueValue(f) {
     const v = this.host.video;
-    const lm = f.lm;
-    if (!v || !v.videoWidth || !lm[17] || !lm[152] || !lm[61] || !lm[291]) return undefined;
-    const a = lm[17], c = lm[152];
-    const cx = a.x + (c.x - a.x) * 0.45, cy = a.y + (c.y - a.y) * 0.45;
-    const pw = Math.abs(lm[291].x - lm[61].x) * 0.55, ph = Math.abs(c.y - a.y) * 0.4;
-    const vw = v.videoWidth, vh = v.videoHeight;
-    const rx = (this.host.mirror ? 1 - cx : cx) * vw, ry = cy * vh;
-    const sw = Math.max(4, pw * vw), sh = Math.max(4, ph * vh);
-    if (!this.redC) {
-      this.redC = document.createElement('canvas');
-      this.redC.width = this.redC.height = 12;
-      this.redG = this.redC.getContext('2d', { willReadFrequently: true });
-    }
-    try {
-      this.redG.drawImage(v, rx - sw / 2, ry - sh / 2, sw, sh, 0, 0, 12, 12);
-      const d = this.redG.getImageData(0, 0, 12, 12).data;
-      let s = 0;
-      for (let k = 0; k < d.length; k += 4) s += (d[k] - (d[k + 1] + d[k + 2]) / 2) / 255;
-      return s / 144;
-    } catch {
-      return undefined;
-    }
+    if (!v || !v.videoWidth) return undefined;
+    const r = tongueReach(v, v.videoWidth, v.videoHeight, f.lm, this.host.mirror, this.cfg.tongueColorMargin ?? 0.05);
+    return r ? r.reach : undefined;
   }
 
   #go(phase) {
@@ -240,7 +222,7 @@ export default class FaceGame {
       if (f) {
         const b = f.blend;
         m = metrics(b, f.lm, aspect);
-        m.tongue = this.host.debug ? (b.tongueOut || 0) * 0.3 + 0.15 : this.#redness(f);
+        m.tongue = this.host.debug ? -0.45 + (b.tongueOut || 0) * 0.35 : this.#tongueValue(f);
         const resting = this.phase === 'intro' || ((this.phase === 'success' || this.phase === 'miss') && this.phaseT > 0.4);
         const rate = resting ? 1.2 : this.phase === 'prompt' ? 0.25 : 0;
         const skip = resting ? [] : RELATED[this.prompt?.id] || [];
