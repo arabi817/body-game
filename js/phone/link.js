@@ -99,10 +99,12 @@ export function peerErrorText(err) {
 //  state: loading | waiting | connecting | live | lost | error
 // ---------------------------------------------------------
 export class PhoneReceiver extends EventTarget {
-  constructor({ relayOnly = false } = {}) {
+  constructor({ relayOnly = false, id = null } = {}) {
     super();
     this.relayOnly = relayOnly;
-    this.id = makeId();
+    // 예전 번호를 다시 쓰면, 그 번호를 기억하는 휴대폰이 저절로 다시 붙어요
+    this.id = id && /^bodygame-[a-z0-9]{6,}$/.test(id) ? id : makeId();
+    this.idRetries = 0;
     this.state = 'loading';
     this.stream = null;
     this.pc = null;
@@ -127,11 +129,35 @@ export class PhoneReceiver extends EventTarget {
       return;
     }
     if (this.closed) return;
+    this.Peer = Peer;
+    this.#openPeer();
+    this.pingTimer = setInterval(() => this.#ping(), 1000);
+  }
+
+  #openPeer() {
+    if (this.closed) return;
+    const Peer = this.Peer;
+    try { this.peer?.destroy(); } catch { /* 무시 */ }
     this.peer = new Peer(this.id, { config: rtcConfig(this.relayOnly), debug: 1 });
-    this.peer.on('open', () => this.#set('waiting', '휴대폰을 기다리고 있어요'));
+    this.peer.on('open', () => {
+      this.idRetries = 0;
+      if (this.state !== 'live' && this.state !== 'lost' && this.state !== 'connecting') this.#set('waiting', '휴대폰을 기다리고 있어요');
+    });
     this.peer.on('error', err => {
-      if (err?.type === 'peer-unavailable') return;
+      const t = err?.type;
+      if (t === 'peer-unavailable') return;
+      // 방금 새로 고침해서 서버가 예전 번호를 아직 들고 있으면 잠시 뒤 같은 번호로 다시
+      if (t === 'unavailable-id' && this.idRetries < 10) {
+        this.idRetries++;
+        this.#set('loading', '연결 번호를 다시 받는 중이에요');
+        setTimeout(() => this.#openPeer(), 3000);
+        return;
+      }
+      if (t === 'unavailable-id') { this.id = makeId(); this.dispatchEvent(new Event('newid')); setTimeout(() => this.#openPeer(), 500); return; }
+      if (this.state === 'live') return; // 영상은 이미 오고 있으면 서버 오류는 무시
       this.#set('error', peerErrorText(err));
+      // 학교망이 잠깐 끊긴 경우를 위해 10초 뒤 다시
+      if (['network', 'socket-error', 'socket-closed', 'server-error'].includes(t)) setTimeout(() => { if (!this.closed && this.state === 'error') this.#openPeer(); }, 10000);
     });
     this.peer.on('disconnected', () => {
       // 서버와의 연결만 끊긴 것 (영상은 계속될 수 있음). 새 휴대폰이 붙을 수 있게 다시 접속
@@ -139,7 +165,6 @@ export class PhoneReceiver extends EventTarget {
     });
     this.peer.on('call', call => this.#onCall(call));
     this.peer.on('connection', conn => this.#onConn(conn));
-    this.pingTimer = setInterval(() => this.#ping(), 1000);
   }
 
   #onCall(call) {

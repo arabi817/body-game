@@ -8,6 +8,8 @@
 import { CONFIG, SETTING_FIELDS } from './config.js';
 import { applySavedSettings, setSetting, getPath, getDefault, resetSettings, getPref, setPref, clearRecords, topRecords, countRecords } from './core/store.js';
 import { Camera } from './core/camera.js';
+import { PhoneCam } from './core/phonecam.js';
+import { drawQr, latencyVerdict } from './phone/link.js';
 import { Detectors, P } from './core/detectors.js';
 import { PlayerTracker } from './core/players.js';
 import { HandPointer } from './core/pointer.js';
@@ -27,6 +29,7 @@ const video = $('#cam');
 const canvas = $('#stage');
 const ctx = canvas.getContext('2d');
 const camera = new Camera(video);
+const phone = new PhoneCam(video);   // 휴대폰 무선 카메라 (7단계)
 const det = new Detectors();
 const tracker = new PlayerTracker();
 const pointer = new HandPointer($('#cursor'));
@@ -46,6 +49,7 @@ const state = {
   playing: false,    // 카운트다운이 끝나고 게임 중인지
   results: null,     // 가장 최근 인식 결과
   camOk: false,
+  camSource: 'webcam', // 'webcam' | 'phone'
   runId: 0,          // 화면이 바뀌면 진행 중이던 기다림을 멈추기 위한 번호
   rect: null,        // 카메라 영상이 화면에 놓인 위치
   modal: null,
@@ -187,7 +191,17 @@ screens.camera = {
   },
 };
 
-async function startCamera(deviceId = null) {
+async function startCamera(deviceId = null, { forceWebcam = false } = {}) {
+  // 지난번에 휴대폰 카메라를 썼으면 웹캠 대신 휴대폰을 기다려요 (같은 연결 번호라 휴대폰이 저절로 다시 붙어요)
+  if (!DEBUG && !deviceId && !forceWebcam && getPref('cameraSource', 'webcam') === 'phone') {
+    $('#cam-error').hidden = true;
+    phone.start();
+    updatePhoneUi();
+    return true;
+  }
+  if (phone.on) phone.stop();
+  if (state.camSource === 'phone') { state.camSource = 'webcam'; state.camOk = false; }
+  setPref('cameraSource', 'webcam');
   $('#cam-error').hidden = true;
   $('#cam-note').textContent = '카메라를 켜는 중이에요…';
   const saved = deviceId || getPref('camera', null);
@@ -217,9 +231,75 @@ async function fillCameraList() {
   const list = await camera.listDevices();
   for (const sel of [$('#cam-select'), $('#set-cam-select')]) {
     if (!sel) continue;
-    sel.innerHTML = list.map(d => `<option value="${d.deviceId}">${escapeHtml(d.label)}</option>`).join('') || '<option>카메라 없음</option>';
-    if (camera.deviceId) sel.value = camera.deviceId;
+    sel.innerHTML = (list.map(d => `<option value="${d.deviceId}">${escapeHtml(d.label)}</option>`).join('') || '<option value="">웹캠 없음</option>') +
+      '<option value="__phone">휴대폰 카메라 (무선)</option>';
+    if (state.camSource === 'phone') sel.value = '__phone';
+    else if (camera.deviceId) sel.value = camera.deviceId;
   }
+}
+
+// ---------------- 휴대폰 무선 카메라 (7단계) ----------------
+function wirePhone() {
+  phone.addEventListener('stream', async e => {
+    const first = state.camSource !== 'phone';
+    await camera.useStream(e.detail.stream);
+    state.camOk = true;
+    state.camSource = 'phone';
+    setPref('cameraSource', 'phone');
+    lastVideoTime = -1;
+    $('#cam-error').hidden = true;
+    phone.watchVideo();
+    updatePhoneUi();
+    fillCameraList();
+    if (first) ui.toast('휴대폰 카메라로 바꿨어요');
+  });
+  for (const t of ['state', 'latency']) phone.addEventListener(t, updatePhoneUi);
+  phone.addEventListener('newid', () => { if (state.modal === 'modal-phone') drawPhoneQr(); });
+  phone.addEventListener('lost', () => {
+    if (state.camSource === 'phone' && state.screen !== 'play') ui.toast('휴대폰 연결이 끊겼어요. 휴대폰 화면이 켜져 있는지 봐 주세요', 'error', 5);
+  });
+  phone.addEventListener('back', () => { if (state.camSource === 'phone') ui.toast('휴대폰이 다시 연결됐어요'); });
+}
+
+function drawPhoneQr() {
+  const url = phone.url;
+  if (!url) return;
+  drawQr($('#pm-qr'), url, 220).catch(() => ui.toast('QR을 그리지 못했어요. 인터넷 연결을 확인해 주세요', 'error', 5));
+}
+
+function phoneLatencyText() {
+  if (phone.latency == null) return '지연 시간을 재고 있어요';
+  return `지연 약 ${Math.round(phone.latency)}ms (${phone.latencyHow}), ${latencyVerdict(phone.latency).text}`;
+}
+
+// 카메라 준비 화면 안내 줄과 휴대폰 연결 창을 지금 상태로
+function updatePhoneUi() {
+  const st = phone.state;
+  if ((phone.on || state.camSource === 'phone') && !DEBUG) {
+    const note = {
+      loading: '휴대폰 연결을 준비하고 있어요',
+      waiting: '휴대폰 카메라를 기다리고 있어요. 휴대폰에서 연결 페이지를 열어 주세요',
+      connecting: '휴대폰과 연결하고 있어요',
+      live: `휴대폰 카메라를 쓰고 있어요. ${phoneLatencyText()}`,
+      lost: '휴대폰 연결이 끊겼어요. 다시 연결되면 이어져요',
+      error: phone.text,
+    }[st];
+    // 웹캠을 쓰는 중에 휴대폰을 기다리기만 할 때는 안내 줄을 바꾸지 않아요
+    if (state.camSource === 'phone' || !state.camOk) $('#cam-note').textContent = note || '';
+  }
+  const box = $('#pm-status');
+  if (!box) return;
+  box.dataset.state = st === 'off' ? 'loading' : st;
+  const sub = {
+    waiting: 'QR을 찍고 휴대폰에서 연결하기를 눌러 주세요.',
+    live: phoneLatencyText(),
+    lost: '휴대폰 화면이 켜져 있는지 확인해 주세요. 다시 연결되면 저절로 이어져요.',
+    error: (phone.text || '').includes('막혔') ? '같은 와이파이에 연결하거나 휴대폰 핫스팟으로 시험해 보세요.' : '',
+  }[st] || '';
+  $('#pm-status-text').textContent = st === 'live' ? '휴대폰 카메라를 쓰고 있어요' : phone.text || '연결을 준비하고 있어요';
+  $('#pm-status-sub').textContent = sub;
+  $('#pm-done').hidden = st !== 'live';
+  $('#pm-webcam').hidden = state.camSource !== 'phone' && getPref('cameraSource', 'webcam') !== 'phone';
 }
 
 function largestPose(res) {
@@ -492,6 +572,13 @@ screens.play = {
   update(dt) {
     const inst = state.instance;
     if (!inst || !state.playing) return;
+    // 휴대폰 카메라가 끊기면 게임을 멈추고 안내 (다시 연결되면 이어서)
+    if (!DEBUG && state.camSource === 'phone' && phone.lost) {
+      if (!this.phonePaused) { this.phonePaused = true; inst.pause?.(true); }
+      ui.pause({ title: '휴대폰 연결이 끊겼어요', sub: '휴대폰 화면이 켜져 있는지 확인해 주세요. 다시 연결되면 이어서 해요' });
+      return;
+    }
+    if (this.phonePaused) { this.phonePaused = false; inst.pause?.(false); }
     const st = tracker.status();
     if (!st.ok && state.game.pauseWhenMissing !== false) {
       ui.pause(st);
@@ -551,6 +638,7 @@ function openModal(id) {
   pointer.setEnabled(false);
   if (id === 'modal-settings') buildSettings();
   if (id === 'modal-records') buildRecords();
+  if (id === 'modal-phone') { phone.start(); drawPhoneQr(); updatePhoneUi(); }
   if (!dlg.open) dlg.showModal();
 }
 function closeModal() {
@@ -627,7 +715,11 @@ function buildSettings() {
     </section>`;
 
   if (!DEBUG) fillCameraList();
-  $('#set-cam-select')?.addEventListener('change', e => startCamera(e.target.value));
+  $('#set-cam-select')?.addEventListener('change', e => {
+    const v = e.target.value;
+    if (v === '__phone') { openModal('modal-phone'); return; }
+    if (v) startCamera(v);
+  });
 
   $$('#settings-body .set-row[data-path]').forEach(row => {
     const path = row.dataset.path;
@@ -796,6 +888,7 @@ function step(now) {
 function drawFps(w) {
   const lines = [
     `화면 ${renderFps.toFixed(0)}fps`,
+    state.camSource === 'phone' ? `휴대폰 지연 ${phone.latency != null ? `약 ${Math.round(phone.latency)}ms` : '재는 중'}` : '',
     DEBUG ? '인식: 디버그(가짜)' : `인식 ${det.fps.toFixed(0)}fps, ${det.ms.toFixed(0)}ms`,
     DEBUG ? '' : `${det.active?.kind || '-'}, ${det.delegate}, ${CONFIG.detect.quality}${det.lowRes ? ', 작은 그림' : ''}`,
   ].filter(Boolean);
@@ -826,8 +919,18 @@ function wire() {
 
   $('#scr-opening').addEventListener('click', () => screens.opening.begin());
   $('#btn-cam-next').onclick = () => { unlock(); sfx.pop(); go('menu'); };
-  $('#btn-cam-retry').onclick = () => startCamera();
-  $('#cam-select').addEventListener('change', e => startCamera(e.target.value));
+  $('#btn-cam-retry').onclick = () => startCamera(null, { forceWebcam: true });
+  $('#btn-cam-phone').onclick = () => openModal('modal-phone');
+  $('#btn-cam-phone2').onclick = () => openModal('modal-phone');
+  $('#pm-done').onclick = () => closeModal();
+  $('#pm-renew').onclick = () => { phone.start({ renew: true }); drawPhoneQr(); updatePhoneUi(); };
+  $('#pm-webcam').onclick = () => { closeModal(); startCamera(null, { forceWebcam: true }); };
+  wirePhone();
+  $('#cam-select').addEventListener('change', e => {
+    const v = e.target.value;
+    if (v === '__phone') { openModal('modal-phone'); return; }
+    if (v) startCamera(v);
+  });
   $('#cam-mirror').addEventListener('change', e => { setSetting('camera.mirror', e.target.checked); });
 
   $('#btn-settings').onclick = () => openModal('modal-settings');
@@ -892,7 +995,7 @@ requestAnimationFrame(loop);
 if (!DEBUG) wantModel('pose', 1);
 
 // 콘솔에서 상태를 볼 수 있게 (문제 확인용)
-window.__game = { state, det, tracker, camera, CONFIG, dbg, go };
+window.__game = { state, det, tracker, camera, CONFIG, dbg, go, phone };
 // 디버그 모드: 시간을 빨리 감아서 시험 (예: __game.advance(2) = 2초 진행)
 if (DEBUG) {
   window.__game.advance = (sec, fps = 30) => {

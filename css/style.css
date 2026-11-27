@@ -1077,3 +1077,18 @@ label.set-row { cursor: pointer; }
   .ds-body { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
   .ds-detail { grid-template-columns: minmax(0, 12rem) minmax(0, 1fr); }
 }
+
+/* ---------- 휴대폰 카메라 연결 창 ---------- */
+.pm { display: grid; grid-template-columns: minmax(0, 13rem) minmax(0, 1fr); gap: var(--sp-5); align-items: start; margin-top: var(--sp-2); }
+.pm-qr { padding: var(--sp-2); border-radius: var(--r-control); background: #fff; }
+.pm-qr canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.pm-info { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.pm-steps { margin: 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: var(--sp-1); color: var(--text); }
+.pm-steps b { color: var(--text-strong); font-weight: var(--fw-semibold); }
+#modal-phone .status { background: var(--fill-subtle); }
+#modal-phone .status[data-state="lost"] { background: var(--warning-weak); }
+#modal-phone .status[data-state="error"] { background: var(--critical-weak); }
+#modal-phone .status[data-state="live"] { background: var(--positive-weak); }
+.pm-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-4); }
+.pm-actions [hidden] { display: none; }
+@media (max-width: 560px) { .pm { grid-template-columns: minmax(0, 1fr); } .pm-qr { max-width: 14rem; } }

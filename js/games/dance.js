@@ -295,6 +295,16 @@ export default class DanceGame {
     return cur;
   }
 
+  // 휴대폰 카메라가 끊겨 게임이 멈출 때 음악도 같이 멈췄다가 이어서
+  pause(on) {
+    if (on) {
+      if (this.musicOn && this.music.playing) { this.music.stop(); this.musicPaused = true; }
+    } else if (this.musicPaused) {
+      this.musicPaused = false;
+      Promise.resolve(this.music.start(Math.max(0, this.c + this.offset)));
+    }
+  }
+
   end() {
     this.music?.dispose();
   }

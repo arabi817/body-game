@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/controls.css">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/phone.css">
 </head>
 <body>
 <div id="app">
@@ -60,7 +61,7 @@
       <p class="cam-note" id="cam-note"></p>
       <div class="cam-links">
         <button class="dt-btn dt-btn--weak dt-btn--s" id="btn-cam-settings" data-icon="gear">설정 열기</button>
-        <a class="dt-btn dt-btn--ghost dt-btn--s" href="connect-test.html">휴대폰 카메라 연결 시험</a>
+        <button class="dt-btn dt-btn--weak dt-btn--s" id="btn-cam-phone" data-icon="phone">휴대폰 카메라</button>
       </div>
     </div>
 
@@ -84,6 +85,7 @@
       <p></p>
       <div class="cam-error-actions">
         <button class="dt-btn dt-btn--primary" id="btn-cam-retry">카메라 다시 켜기</button>
+        <button class="dt-btn dt-btn--weak" id="btn-cam-phone2" data-icon="phone">휴대폰 카메라 쓰기</button>
         <a class="dt-btn dt-btn--ghost" href="?debug=1">카메라 없이 시험하기</a>
       </div>
     </div>
@@ -207,6 +209,37 @@
       <button class="dt-btn dt-btn--ghost dt-btn--icon" data-close data-icon="close" aria-label="닫기"></button>
     </header>
     <div class="sheet-body" id="records-body"></div>
+  </dialog>
+
+  <!-- 휴대폰 카메라 연결 (선생님 화면, 당토 디자인) -->
+  <dialog class="sheet ui" id="modal-phone" aria-labelledby="phone-title">
+    <header class="sheet-head">
+      <h2 id="phone-title">휴대폰 카메라 연결</h2>
+      <button class="dt-btn dt-btn--ghost dt-btn--icon" data-close data-icon="close" aria-label="닫기"></button>
+    </header>
+    <div class="sheet-body">
+      <div class="pm">
+        <div class="pm-qr"><canvas id="pm-qr" aria-label="휴대폰 연결 QR 코드"></canvas></div>
+        <div class="pm-info">
+          <ol class="pm-steps">
+            <li>아이폰 기본 카메라 앱으로 QR을 찍어요.</li>
+            <li>Safari에서 <b>카메라 켜고 연결하기</b>를 눌러요.</li>
+            <li>휴대폰을 <b>가로로</b> 세워 학생 몸 전체가 보이게 놓아요.</li>
+          </ol>
+          <div class="status" id="pm-status" data-state="loading" role="status" aria-live="polite">
+            <span class="dot" aria-hidden="true"></span>
+            <div><b id="pm-status-text">연결을 준비하고 있어요</b><small id="pm-status-sub"></small></div>
+          </div>
+        </div>
+      </div>
+      <p class="set-info">영상은 실시간으로만 받고 저장하지 않아요. 한 번 연결한 휴대폰은 이 화면을 새로 고쳐도 저절로 다시 이어져요. 휴대폰 화면은 켜 둔 채로 두세요.</p>
+      <div class="pm-actions">
+        <button class="dt-btn dt-btn--primary" id="pm-done" hidden>이 카메라로 계속하기</button>
+        <button class="dt-btn dt-btn--weak" id="pm-renew">새 QR 만들기</button>
+        <button class="dt-btn dt-btn--weak" id="pm-webcam" hidden>웹캠으로 돌아가기</button>
+        <a class="dt-btn dt-btn--ghost" href="connect-test.html">연결 시험 페이지</a>
+      </div>
+    </div>
   </dialog>
 
   <!-- 손 커서 -->
