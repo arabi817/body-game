@@ -19,7 +19,8 @@ function defaultSvg(slot) {
   if (slot.kind === 'card') return CARD_ART[slot.game] || '';
   if (slot.kind === 'howto') {
     const v = n.replace(`howto-${slot.game}`, '').replace(/^-/, '');
-    return (v && HOWTO_ART[`${slot.game}.${v}`]) || HOWTO_ART[slot.game] || CARD_ART[slot.game] || '';
+    // 게임과 같은 순서: 방법 그림 → 메뉴 카드 그림 파일 → 코드 카드 그림
+    return (v && HOWTO_ART[`${slot.game}.${v}`]) || HOWTO_ART[slot.game] || sprites.imgHtml(`card-${slot.game}`, 'ac-img') || CARD_ART[slot.game] || '';
   }
   if (slot.kind === 'variant') {
     const v = n.replace(`variant-${slot.game}-`, '');

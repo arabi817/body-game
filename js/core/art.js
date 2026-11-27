@@ -3,6 +3,12 @@
 // =============================================================
 const INK = '#17131F';
 
+// 게임 속 그림 파일(img/이름.png)을 SVG 안에 넣기: 게임 방법, 방식 카드에도 게임 화면과 같은 그림이 나오게
+const pic = (name, x, y, w, h) =>
+  `<image href="img/${name}.png" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>`;
+// 권투 장갑 그림은 똑바로 선 모습이라, 오른쪽으로 뻗는 주먹은 90도 돌려서
+const picGloveRight = (cx, cy, size, name = 'box-glove') => `<g transform="rotate(90 ${cx} ${cy})">${pic(name, cx - size / 2, cy - size / 2, size, size)}</g>`;
+
 // 굵은 테두리가 있는 팔다리 (검은 굵은 선 + 흰 선)
 const limbs = (d, w = 13, inner = '#fff') =>
   `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>` +
@@ -144,14 +150,7 @@ export const HOWTO_ART = {
     </g>
     <path d="M196 130h46m-14-16 16 16-16 16" stroke="${INK}" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
     <g class="ht-bird">
-      <g transform="translate(320 140)">
-        <ellipse cx="0" cy="0" rx="36" ry="32" fill="#FF5C7A" stroke="${INK}" stroke-width="5"/>
-        <ellipse cx="-3" cy="12" rx="21" ry="13" fill="#FFE1E8"/>
-        <path d="M-22 2q-24-16-12-30q12 8 16 24z" fill="#E8395C" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
-        <circle cx="12" cy="-9" r="10.5" fill="#fff" stroke="${INK}" stroke-width="4"/><circle cx="15" cy="-9" r="4.6" fill="${INK}"/>
-        <path d="M29-5 L54-12 L31 3Z" fill="#FFB020" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
-        <path d="M30 7 L50 18 L28 15Z" fill="#FF8A00" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
-      </g>
+      ${pic('flappy-bird', 272, 84, 96, 112)}
     </g>
     <text x="320" y="244" text-anchor="middle" class="ht-label">새가 폴짝!</text>
   </svg>`,
@@ -184,13 +183,7 @@ HOWTO_ART.face = `<svg viewBox="0 0 420 260" class="howto-svg">
     <rect x="18" y="38" width="160" height="170" rx="20" fill="#fff" stroke="${INK}" stroke-width="6"/>
     <rect x="30" y="24" width="72" height="28" rx="8" fill="${INK}"/>
     <text x="66" y="44" text-anchor="middle" class="ht-tag">이 표정!</text>
-    <g transform="translate(98 122)">
-      <circle r="56" fill="#FFE2C4" stroke="${INK}" stroke-width="5"/>
-      <path d="M-34-16q10 8 20 0" stroke="${INK}" stroke-width="6" fill="none" stroke-linecap="round"/>
-      <ellipse cx="20" cy="-12" rx="7" ry="9" fill="${INK}"/>
-      <path d="M-20 18q20 22 40 0" stroke="${INK}" stroke-width="6" fill="none" stroke-linecap="round"/>
-      <ellipse cx="-34" cy="12" rx="9" ry="5" fill="#FFB0B0"/><ellipse cx="34" cy="12" rx="9" ry="5" fill="#FFB0B0"/>
-    </g>
+    ${pic('face-ex-wink-left', 38, 62, 120, 120)}
     <text x="98" y="236" text-anchor="middle" class="ht-label">보고</text>
     <path d="M196 124h40m-14-16 16 16-16 16" stroke="${INK}" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
     <g transform="translate(320 122)">
@@ -217,10 +210,7 @@ HOWTO_ART.rps = `<svg viewBox="0 0 420 260" class="howto-svg">
 // ---------- 방식 고르기 그림 ----------
 export const VARIANT_ART = {
   versus: `<svg viewBox="0 0 200 120">
-    <rect x="18" y="30" width="62" height="54" rx="16" fill="#fff" stroke="${INK}" stroke-width="5"/>
-    <rect x="28" y="40" width="42" height="30" rx="9" fill="#1D1830"/>
-    <path d="M36 55q5-6 10 0M52 55q5-6 10 0" stroke="#5BE7FF" stroke-width="4" fill="none" stroke-linecap="round"/>
-    <path d="M49 30V18" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><circle cx="49" cy="15" r="6" fill="#FF3D8B" stroke="${INK}" stroke-width="4"/>
+    ${pic('rps-robot-head', 8, 14, 84, 84)}
     <text x="100" y="70" text-anchor="middle" class="va-vs">VS</text>
     ${svgHand('rock', 150, 62, 0.85)}
   </svg>`,
@@ -302,8 +292,8 @@ CARD_ART.box = `<svg viewBox="0 0 200 140">
     ${svgGlove(78, 72, 1.15, '#FF4747')}
   </svg>`;
 HOWTO_ART.box = `<svg viewBox="0 0 420 260" class="howto-svg">
-    ${svgPad(300, 110, 46)}
-    <g class="ht-punch">${svgGlove(130, 120, 1.7, '#FF4747')}</g>
+    ${pic('box-pad', 250, 60, 100, 100)}
+    <g class="ht-punch">${picGloveRight(130, 120, 112)}</g>
     <g class="ht-pow"><path d="M300 40l12 26 28-6-18 22 20 20-28-2-6 28-14-24-26 12 12-26-24-14 28-4z" fill="#FFD400" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/></g>
     <text x="210" y="244" text-anchor="middle" class="ht-label">빠르게 뻗어서 팡!</text>
   </svg>`;
@@ -330,16 +320,16 @@ const svgBurst = (x, y, r, color = '#FFD400') => `<path d="${Array.from({ length
 }).join('')}Z" fill="${color}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`;
 
 VARIANT_ART['box.mitt'] = `<svg viewBox="0 0 200 120">
-    ${svgPad(134, 54, 30)}
-    <path d="M110 22l7 9M168 20l-6 10M176 66l-10-3" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
-    ${svgGlove(62, 70, 1, '#FF4747')}</svg>`;
+    ${pic('box-pad', 100, 22, 68, 68)}
+    <path d="M100 18l7 9M172 16l-6 10M180 66l-10-3" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+    ${picGloveRight(58, 62, 74)}</svg>`;
 VARIANT_ART['box.fight'] = `<svg viewBox="0 0 200 120">
-    ${svgBear(134, 64, 1, '#2F7BFF', 'angry')}
-    ${svgGlove(56, 74, 0.9, '#FF4747')}
+    ${pic('box-bear-face', 92, 20, 92, 92)}
+    ${picGloveRight(52, 70, 66)}
     <text x="96" y="30" text-anchor="middle" class="va-vs" style="font-size:24px">VS</text></svg>`;
 VARIANT_ART['box.mitt2'] = `<svg viewBox="0 0 200 120">
-    ${svgPad(54, 40, 20)}${svgPad(146, 40, 20)}
-    ${svgGlove(44, 86, 0.62, '#FF4747')}${svgGlove(156, 86, 0.62, '#2F7BFF', true)}
+    ${pic('box-pad', 32, 18, 44, 44)}${pic('box-pad', 124, 18, 44, 44)}
+    ${pic('box-glove', 24, 64, 40, 46)}<g transform="matrix(-1 0 0 1 312 0)">${pic('box-glove-blue', 136, 64, 40, 46)}</g>
     <path d="M100 12V108" stroke="#fff" stroke-width="4" stroke-dasharray="8 7" opacity=".6"/></svg>`;
 VARIANT_ART['box.duel'] = `<svg viewBox="0 0 200 120">
     ${svgBear(42, 66, 0.72, '#FF4747', 'angry')}${svgBear(158, 66, 0.72, '#2F7BFF', 'angry')}
@@ -347,8 +337,8 @@ VARIANT_ART['box.duel'] = `<svg viewBox="0 0 200 120">
     ${svgGlove(84, 70, 0.55, '#FF4747')}${svgGlove(116, 70, 0.55, '#2F7BFF', true)}</svg>`;
 
 HOWTO_ART['box.fight'] = `<svg viewBox="0 0 420 260" class="howto-svg">
-    ${svgBear(290, 108, 1.55, '#2F7BFF', 'happy')}
-    <g class="ht-punch">${svgGlove(120, 136, 1.5, '#FF4747')}</g>
+    ${pic('box-bear-face', 216, 34, 148, 148)}
+    <g class="ht-punch">${picGloveRight(120, 136, 100)}</g>
     <g class="ht-pow">${svgBurst(268, 112, 40, '#FFD400')}</g>
     <text x="210" y="244" text-anchor="middle" class="ht-label">가드를 내리면 펀치!</text>
   </svg>`;
@@ -360,7 +350,7 @@ HOWTO_ART['box.duel'] = `<svg viewBox="0 0 420 260" class="howto-svg">
   </svg>`;
 
 // ---------- 댄스 게임 방법 그림 ----------
-function svgDancer(x, y, s, arms, color = '#FFD400', shirt = '#FF3D8B') {
+function svgDancer(x, y, s, arms, color = '#FFD400', shirt = '#FF3D8B', head = '') {
   // arms: [[어깨→팔꿈치 dx,dy],[팔꿈치→손 dx,dy]] 오른팔, 왼팔
   const [[r1, r2], [l1, l2]] = arms;
   const sh = { r: [-16, -40], l: [16, -40] };
@@ -373,14 +363,14 @@ function svgDancer(x, y, s, arms, color = '#FFD400', shirt = '#FF3D8B') {
     <path d="M-17 -42 L17 -42 L10 2 L-10 2 Z" fill="${shirt}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>
     ${line([sh.r, re, rw], INK, 13)}${line([sh.r, re, rw], color, 7)}
     ${line([sh.l, le, lw], INK, 13)}${line([sh.l, le, lw], color, 7)}
-    <circle cx="0" cy="-60" r="16" fill="${color}" stroke="${INK}" stroke-width="5"/>
+    ${head ? pic(head, -21, -82, 42, 42) : `<circle cx="0" cy="-60" r="16" fill="${color}" stroke="${INK}" stroke-width="5"/>
     <circle cx="-6" cy="-60" r="2.6" fill="${INK}"/><circle cx="6" cy="-60" r="2.6" fill="${INK}"/>
-    <path d="M-5 -53 q5 4 10 0" stroke="${INK}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <path d="M-5 -53 q5 4 10 0" stroke="${INK}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`}
   </g>`;
 }
 HOWTO_ART.dance = `<svg viewBox="0 0 420 260" class="howto-svg">
     <rect x="22" y="24" width="160" height="196" rx="16" fill="#3A1E5C" stroke="${INK}" stroke-width="5"/>
-    ${svgDancer(102, 150, 1.05, [[[-20, -16], [-6, -24]], [[18, 14], [14, 14]]], '#FFD9B0')}
+    ${svgDancer(102, 150, 1.05, [[[-20, -16], [-6, -24]], [[18, 14], [14, 14]]], '#FFD9B0', '#FF3D8B', 'dance-avatar-head')}
     <text x="102" y="210" text-anchor="middle" class="ht-label" style="font-size:18px;fill:#fff">아바타</text>
     <path d="M196 122h30m-10-12 12 12-12 12" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
     <rect x="240" y="24" width="160" height="196" rx="16" fill="#2B2540" stroke="${INK}" stroke-width="5"/>

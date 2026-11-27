@@ -356,7 +356,7 @@ function cardArt(id) {
 }
 function howtoArt(g, v) {
   return (v && sprites.imgHtml(`howto-${g.id}-${v.id}`)) || (v && HOWTO_ART[`${g.id}.${v.id}`]) ||
-    sprites.imgHtml(`howto-${g.id}`) || HOWTO_ART[g.id] || CARD_ART[g.id] || '';
+    sprites.imgHtml(`howto-${g.id}`) || HOWTO_ART[g.id] || cardArt(g.id);
 }
 // 그림 파일을 늦게 받았을 때 지금 화면의 그림 바꿔 끼우기
 function refreshCardArt() {
