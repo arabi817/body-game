@@ -12,13 +12,14 @@ import { CONFIG } from '../config.js';
 import { sfx } from '../core/sound.js';
 import { clamp, rand, roundRectPath, strokeText } from '../core/util.js';
 import { drawFaceCam, drawMeter } from '../core/draw.js';
+import * as sprites from '../core/sprites.js';
 
 const INK = '#17131F';
 const GROUND = 0.86;   // 땅 높이 (화면 위에서부터 비율)
-const R = 0.043;       // 새 크기 (반지름)
+export const R = 0.043;       // 새 크기 (반지름)
 const OB_W = 0.17;     // 책 기둥 폭
 const BOOK_COLORS = ['#FF3D8B', '#2EC4FF', '#FFD400', '#1FCB7B', '#FF8A00', '#FFFFFF', '#9B5DE5', '#FF5A3C'];
-const SKINS = [
+export const SKINS = [
   { body: '#FF5C7A', wing: '#E8395C', belly: '#FFE1E8' }, // 1P 빨강
   { body: '#3D8BFF', wing: '#1F63D6', belly: '#DCEBFF' }, // 2P 파랑
 ];
@@ -282,8 +283,11 @@ export default class FlappyGame {
 
     ctx.save();
     ctx.scale(H, H); // 이제부터 단위: 화면 높이 = 1
-    this.#drawSky(ctx, W);
-    this.#drawHills(ctx, W);
+    // 배경 그림 파일(img/bg-flappy.png)이 있으면 하늘, 언덕, 학교 대신
+    if (!sprites.drawBg(ctx, 'bg-flappy', W, 1)) {
+      this.#drawSky(ctx, W);
+      this.#drawHills(ctx, W);
+    }
     for (const o of this.obstacles) this.#drawColumn(ctx, o);
     this.#drawGround(ctx, W);
 
@@ -619,7 +623,10 @@ function drawTag(ctx, x, y, text, color) {
 }
 
 // 우리 게임의 새: 입 벌림 값(b.jaw)만큼 부리가 벌어짐
-function drawBird(ctx, x, y, rot, b, alpha, now) {
+export function drawBird(ctx, x, y, rot, b, alpha, now) {
+  // 새 그림 파일이 있으면 그걸로 (2P는 flappy-bird-2, 없으면 1P 그림)
+  const pic = sprites.first(b.id === 1 ? 'flappy-bird-2' : 'flappy-bird', 'flappy-bird');
+  if (pic && sprites.draw(ctx, pic, x, y, R * 2.7, R * 2.7, { rot, alpha })) return;
   const r = R;
   const s = b.skin;
   ctx.save();

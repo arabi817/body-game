@@ -14,6 +14,7 @@ import { tongueReach } from './face-tongue.js';
 import { sfx } from '../core/sound.js';
 import { clamp, pick, roundRectPath, strokeText } from '../core/util.js';
 import { drawFaceCam, drawExprFace } from '../core/draw.js';
+import * as sprites from '../core/sprites.js';
 
 const INK = '#17131F';
 const COLORS = ['#FF4747', '#2F7BFF'];
@@ -150,6 +151,14 @@ export const EXPRS = [
   { id: 'frown', name: '찡그리기', sub: '눈썹 내리고 코 찡긋', pic: () => ({ brow: -1, sneer: 1 }), score: (b, f, T, a, c) => frown(c.m, c.B, T) },
   { id: 'tongue', name: '메롱', sub: '혀를 아래로 쭉 내밀기', pic: () => ({ tongue: 1, jaw: 0.3 }), score: (b, f, T, a, c) => tongue(c.m, c.B, T) },
 ];
+// 표정 보기 그림: img/face-ex-표정.png 가 있으면 그걸로
+//  윙크 그림은 '거울 모드에서 화면에 보이는 쪽' 기준. 거울 모드를 끄면 좌우를 뒤집어요
+function drawExprPic(ctx, cx, cy, r, e, mirror) {
+  const flip = !mirror && (e.id === 'winkL' || e.id === 'winkR');
+  if (sprites.draw(ctx, sprites.facePic(e.id), cx, cy, r * 2.15, r * 2.15, { flip })) return;
+  drawExprFace(ctx, cx, cy, r, e.pic(mirror));
+}
+
 const CHEERS = ['똑같아요!', '표정 장인!', '완벽해요!', '그거예요!', '오~ 좋아요!'];
 
 export default class FaceGame {
@@ -323,7 +332,7 @@ export default class FaceGame {
     } else {
       g.fillStyle = '#FFE9F1';
       g.fillRect(0, 0, 240, 240);
-      drawExprFace(g, 120, 125, 85, this.prompt.pic(this.host.mirror));
+      drawExprPic(g, 120, 125, 85, this.prompt, this.host.mirror);
     }
     this.photo = { canvas: c, at: this.t, who: i, label: this.prompt.name, rot: (Math.random() * 2 - 1) * 0.12 };
     sfx.shutter();
@@ -381,6 +390,7 @@ export default class FaceGame {
   }
 
   #drawBg(ctx, w, h, now) {
+    if (sprites.drawBg(ctx, 'bg-face', w, h)) return;
     const g = ctx.createLinearGradient(0, 0, w, h);
     g.addColorStop(0, '#FF5C9A');
     g.addColorStop(1, '#FF9DC4');
@@ -528,7 +538,7 @@ export default class FaceGame {
       ctx.arc(fx, fy, faceR * 1.22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k);
       ctx.stroke();
     }
-    drawExprFace(ctx, fx, fy, faceR, e.pic(this.host.mirror));
+    drawExprPic(ctx, fx, fy, faceR, e, this.host.mirror);
     // 이름과 도움말
     strokeText(ctx, e.name, fx, C.y + C.h * 0.7, { size: Math.min(h * 0.07, C.w * 0.11), fill: '#FFD400' });
     ctx.fillStyle = '#5D566E';

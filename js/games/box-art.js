@@ -3,6 +3,7 @@
 //  (모두 캔버스로 직접 그림. 나중에 그림 파일로 바꾸기 쉽게 따로 모아 둠)
 // =============================================================
 import { roundRectPath, clamp } from '../core/util.js';
+import * as sprites from '../core/sprites.js';
 
 const INK = '#17131F';
 const FUR = '#B07A45';
@@ -11,6 +12,19 @@ const MUZZLE = '#F2D7B0';
 
 /** 경기장 바닥, 조명, 링 줄 */
 export function drawRingBg(ctx, w, h, now, divider = false) {
+  if (sprites.drawBg(ctx, 'bg-box', w, h)) {
+    if (divider) {
+      ctx.strokeStyle = 'rgba(255,255,255,.3)';
+      ctx.setLineDash([h * 0.03, h * 0.025]);
+      ctx.lineWidth = h * 0.006;
+      ctx.beginPath();
+      ctx.moveTo(w / 2, h * 0.12);
+      ctx.lineTo(w / 2, h);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    return;
+  }
   const g = ctx.createLinearGradient(0, 0, 0, h);
   g.addColorStop(0, '#16122A');
   g.addColorStop(1, '#2E2756');
@@ -75,6 +89,10 @@ export function drawRingBg(ctx, w, h, now, divider = false) {
 
 /** 권투 장갑 (left = 좌우 뒤집기, front = 정면으로 날아오는 모습) */
 export function drawGlove(ctx, x, y, s, color, left = false, front = false) {
+  // 장갑 그림 파일: 파랑(2P, 곰)은 box-glove-blue, 없으면 빨강 그림
+  const blue = /^#2f7bff$/i.test(color) || /^rgb\(35,92,191\)$/.test(color);
+  const pic = sprites.first(blue ? 'box-glove-blue' : 'box-glove', 'box-glove');
+  if (pic && sprites.draw(ctx, pic, x, y + s * 0.1, s * 1.75, s * 1.75, { flip: left })) return;
   ctx.save();
   ctx.translate(x, y);
   if (left) ctx.scale(-1, 1);
@@ -315,7 +333,8 @@ export function drawBearFront(ctx, cx, by, s, st = {}) {
   // 머리
   ctx.save();
   ctx.translate(0, -s * 0.78);
-  bearHead(ctx, s, ko > 0 ? 'ko' : hurt > 0.3 ? 'hurt' : mood, t);
+  const facePic = sprites.first(ko > 0 || hurt > 0.3 ? 'box-bear-face-hurt' : '', 'box-bear-face');
+  if (!facePic || !sprites.draw(ctx, facePic, 0, -s * 0.04, s * 0.56, s * 0.56)) bearHead(ctx, s, ko > 0 ? 'ko' : hurt > 0.3 ? 'hurt' : mood, t);
   ctx.restore();
   // 가드 중이면 장갑이 얼굴 앞
   if (guard >= 0.5) {

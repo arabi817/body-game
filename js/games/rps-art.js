@@ -2,6 +2,7 @@
 //  가위바위보 그림: 손 모양, 로봇 (모두 캔버스로 직접 그림)
 // =============================================================
 import { roundRectPath } from '../core/util.js';
+import * as sprites from '../core/sprites.js';
 
 const INK = '#17131F';
 
@@ -206,6 +207,13 @@ export function drawRobot(ctx, x, y, s, st = {}) {
 
   // 머리
   const hy0 = -s * 0.86, hh = s * 0.42, hw = s * 0.62;
+  // 머리 그림 파일이 있으면 (기분에 따라 -happy, -sad)
+  const headPic = sprites.first(mood === 'happy' ? 'rps-robot-head-happy' : mood === 'sad' || mood === 'dizzy' ? 'rps-robot-head-sad' : '', 'rps-robot-head');
+  if (headPic) {
+    sprites.draw(ctx, headPic, 0, hy0 + hh / 2 - s * 0.03, hw * 1.3, hh * 1.5);
+    ctx.restore();
+    return;
+  }
   // 안테나
   ctx.beginPath();
   ctx.moveTo(0, hy0);

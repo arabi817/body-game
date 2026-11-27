@@ -14,6 +14,7 @@ import { CONFIG } from '../config.js';
 import { sfx } from '../core/sound.js';
 import { clamp, pick, roundRectPath, strokeText } from '../core/util.js';
 import { drawHandSign, drawRobot, HAND_NAME } from './rps-art.js';
+import * as sprites from '../core/sprites.js';
 
 const INK = '#17131F';
 const HANDS = ['rock', 'scissors', 'paper'];
@@ -449,6 +450,7 @@ export default class RpsGame {
   }
 
   #drawStage(ctx, w, h, now) {
+    if (sprites.drawBg(ctx, 'bg-rps', w, h)) return;
     const g = ctx.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, '#1A9BE0');
     g.addColorStop(1, '#7FD6FF');

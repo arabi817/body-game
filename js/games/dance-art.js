@@ -5,6 +5,7 @@
 import { roundRectPath, clamp, strokeText } from '../core/util.js';
 import { J, NJ, BONES } from './dance-data.js';
 import { POSE_BONES } from '../core/detectors.js';
+import * as sprites from '../core/sprites.js';
 
 const INK = '#17131F';
 export const AVATAR = { skin: '#FFD9B0', shirt: '#FF3D8B', pants: '#2F7BFF', shoe: '#FFFFFF', hair: '#3A2A4A' };
@@ -125,6 +126,12 @@ export function drawAvatar(ctx, pts, s, { alpha = 1, t = 0, happy = 0, colors = 
     ctx.save();
     ctx.translate(hc[0], hc[1]);
     ctx.rotate(clamp(tilt, -0.6, 0.6));
+    // 얼굴 그림 파일(img/dance-avatar-head.png)이 있으면 그걸로
+    if (sprites.draw(ctx, 'dance-avatar-head', 0, -r * 0.12, r * 2.7, r * 2.7)) {
+      ctx.restore();
+      ctx.restore();
+      return;
+    }
     // 목
     ctx.fillStyle = colors.skin;
     // 얼굴
@@ -231,6 +238,7 @@ function star(ctx, x, y, r, color) {
 
 /** 무대 배경 (조명 + 박자에 맞춰 빛나는 바닥) */
 export function drawStage(ctx, w, h, now, beat = 0) {
+  if (sprites.drawBg(ctx, 'bg-dance', w, h)) return;
   const g = ctx.createLinearGradient(0, 0, 0, h);
   g.addColorStop(0, '#1B1238');
   g.addColorStop(1, '#3A1E5C');

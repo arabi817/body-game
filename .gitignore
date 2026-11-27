@@ -12,3 +12,6 @@ desktop.ini
 
 # 개인 설정
 .claude/settings.local.json
+
+# 그림 바꾸기 시험용 폴더
+img-test/

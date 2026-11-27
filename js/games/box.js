@@ -16,6 +16,7 @@ import { sfx } from '../core/sound.js';
 import { clamp, rand, lerp, roundRectPath, strokeText } from '../core/util.js';
 import { P } from '../core/detectors.js';
 import { drawCamWindow } from '../core/draw.js';
+import * as sprites from '../core/sprites.js';
 import { drawRingBg, drawGlove, drawBurst, drawHeart } from './box-art.js';
 import { FightGame, DuelGame } from './box-fight.js';
 
@@ -379,32 +380,35 @@ export class MittGame {
 // ---------------------------------------------------------
 //  그림 도구
 // ---------------------------------------------------------
-function drawPad(ctx, p, t) {
+export function drawPad(ctx, p, t) {
   const k = p.hit ? clamp((t - p.hitAt) / 0.35, 0, 1) : 0;
   const r = p.r * (p.hit ? 1 + k * 0.4 : Math.min(1, p.age / 0.15));
   ctx.save();
   ctx.globalAlpha = p.hit ? 1 - k : 1;
   ctx.translate(p.x, p.y);
-  // 미트 (둥근 쿠션 + 과녁)
-  ctx.fillStyle = INK;
-  ctx.beginPath();
-  ctx.arc(r * 0.08, r * 0.1, r * 1.05, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = p.color;
-  ctx.beginPath();
-  ctx.arc(0, 0, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.lineWidth = r * 0.1;
-  ctx.strokeStyle = INK;
-  ctx.stroke();
-  ctx.fillStyle = '#fff';
-  ctx.beginPath();
-  ctx.arc(0, 0, r * 0.55, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#FF4747';
-  ctx.beginPath();
-  ctx.arc(0, 0, r * 0.25, 0, Math.PI * 2);
-  ctx.fill();
+  // 미트 그림 파일(img/box-pad.png)이 있으면 그걸로
+  if (!sprites.draw(ctx, 'box-pad', 0, 0, r * 2.25, r * 2.25)) {
+    // 미트 (둥근 쿠션 + 과녁)
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.arc(r * 0.08, r * 0.1, r * 1.05, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = r * 0.1;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.55, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#FF4747';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.25, 0, Math.PI * 2);
+    ctx.fill();
+  }
   // 남은 시간 고리
   if (!p.hit) {
     const left = clamp(1 - p.age / p.life, 0, 1);

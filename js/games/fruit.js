@@ -14,18 +14,19 @@ import { sfx } from '../core/sound.js';
 import { clamp, rand, pick, lerp, roundRectPath, strokeText } from '../core/util.js';
 import { P } from '../core/detectors.js';
 import { drawCamWindow } from '../core/draw.js';
+import * as sprites from '../core/sprites.js';
 
 const INK = '#17131F';
 const COLORS = ['#FF4747', '#2F7BFF'];
 const TRAIL = ['#FFF3A6', '#FFB3B3', '#B8D4FF'];
-const FRUITS = [
+export const FRUITS = [
   { id: 'watermelon', r: 1.25, skin: '#2BA84A', flesh: '#FF4D5E', juice: '#FF4D5E', seeds: true },
   { id: 'orange', r: 0.95, skin: '#FF9F1C', flesh: '#FFC562', juice: '#FFA62B' },
   { id: 'apple', r: 0.95, skin: '#E83A3A', flesh: '#FFF1C9', juice: '#FFE89A', seeds: true },
   { id: 'lemon', r: 0.85, skin: '#FFE135', flesh: '#FFF59D', juice: '#FFF176' },
   { id: 'kiwi', r: 0.85, skin: '#8D6E3F', flesh: '#8BD13F', juice: '#9BE15D', seeds: true },
 ];
-const GOLD = { id: 'gold', r: 1.05, skin: '#FFD400', flesh: '#FFF3B0', juice: '#FFE45C' };
+export const GOLD = { id: 'gold', r: 1.05, skin: '#FFD400', flesh: '#FFF3B0', juice: '#FFE45C' };
 
 // 점과 선분 사이 거리
 function segDist(px, py, ax, ay, bx, by) {
@@ -353,6 +354,7 @@ export default class FruitGame {
   }
 
   #drawBg(ctx, w, h) {
+    if (sprites.drawBg(ctx, 'bg-fruit', w, h)) return;
     // 나무 도마 (과일 색이 잘 보이게 따뜻한 나무색)
     const plank = h * 0.16;
     for (let y = -20, k = 0; y < h + 20; y += plank, k++) {
@@ -469,7 +471,8 @@ export default class FruitGame {
 // ---------------------------------------------------------
 //  그림 도구 (과일, 반쪽, 폭탄, 과즙 자국, 하트)
 // ---------------------------------------------------------
-function drawFruit(ctx, x, y, r, type, rot, now) {
+export function drawFruit(ctx, x, y, r, type, rot, now) {
+  if (sprites.draw(ctx, `fruit-${type.id}`, x, y, r * 2.3, r * 2.3, { rot })) return;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rot);
@@ -572,6 +575,20 @@ function drawSpark(ctx, x, y, s) {
 // 잘린 반쪽: 단면(과육)이 보이게
 function drawHalf(ctx, q) {
   const { type, r } = q;
+  // 과일 그림 파일이 있으면 그 그림을 반으로 잘라서
+  if (sprites.has(`fruit-${type.id}`)) {
+    ctx.save();
+    ctx.translate(q.x, q.y);
+    ctx.rotate(q.ang + q.rot);
+    ctx.beginPath();
+    if (q.side > 0) ctx.rect(-r * 1.3, 0, r * 2.6, r * 1.3);
+    else ctx.rect(-r * 1.3, -r * 1.3, r * 2.6, r * 1.3);
+    ctx.clip();
+    ctx.rotate(-q.ang);
+    sprites.draw(ctx, `fruit-${type.id}`, 0, 0, r * 2.3, r * 2.3);
+    ctx.restore();
+    return;
+  }
   ctx.save();
   ctx.translate(q.x, q.y);
   ctx.rotate(q.ang + q.rot);
@@ -601,7 +618,8 @@ function drawHalf(ctx, q) {
   ctx.restore();
 }
 
-function drawBomb(ctx, x, y, r, rot, now) {
+export function drawBomb(ctx, x, y, r, rot, now) {
+  if (sprites.draw(ctx, 'fruit-bomb', x, y, r * 2.4, r * 2.4, { rot: rot * 0.3 })) return;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rot * 0.3);

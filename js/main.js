@@ -20,6 +20,7 @@ import { drawCover, drawNoCamera, drawLandmarks } from './core/draw.js';
 import { coverRect, deviceInfo, sleep } from './core/util.js';
 import { ICON, CARD_ART, HOWTO_ART, VARIANT_ART, peopleArt } from './core/art.js';
 import { GAMES, getGame } from './games/index.js';
+import * as sprites from './core/sprites.js';
 
 applySavedSettings();
 
@@ -348,13 +349,35 @@ screens.menu = {
   },
 };
 
+// ---------------- 그림 파일로 바꾸기 (img 폴더, js/core/sprites.js) ----------------
+//  파일이 있으면 그 그림, 없으면 코드로 그린 그림
+function cardArt(id) {
+  return sprites.imgHtml(`card-${id}`) || CARD_ART[id] || '';
+}
+function howtoArt(g, v) {
+  return (v && sprites.imgHtml(`howto-${g.id}-${v.id}`)) || (v && HOWTO_ART[`${g.id}.${v.id}`]) ||
+    sprites.imgHtml(`howto-${g.id}`) || HOWTO_ART[g.id] || CARD_ART[g.id] || '';
+}
+// 그림 파일을 늦게 받았을 때 지금 화면의 그림 바꿔 끼우기
+function refreshCardArt() {
+  $$('#cards .card').forEach(el => {
+    const art = el.querySelector('.card-art');
+    if (art && sprites.has(`card-${el.dataset.game}`)) art.innerHTML = cardArt(el.dataset.game);
+  });
+}
+function refreshGameArt(g) {
+  if (state.game !== g) return;
+  if (state.screen === 'variant') screens.variant.enter();
+  if (state.screen === 'howto') $('#howto-art').innerHTML = howtoArt(g, currentVariant());
+}
+
 function buildMenu() {
   const partName = { body: '몸', hand: '손', face: '얼굴' };
   $('#cards').innerHTML = GAMES.map(g => `
     <button class="card ${g.ready ? '' : 'soon'}" data-game="${g.id}" ${g.ready ? 'data-hover' : ''} style="--c:${g.color}">
       <span class="card-no">코너 ${g.no}</span>
       ${g.beta ? '<span class="card-beta">베타</span>' : ''}
-      <span class="card-art">${CARD_ART[g.id] || ''}</span>
+      <span class="card-art">${cardArt(g.id)}</span>
       <span class="card-title">${g.title}</span>
       <span class="card-desc">${g.desc}</span>
       <span class="card-tags">
@@ -386,6 +409,7 @@ screens.players = {
   enter() {
     const g = state.game;
     $('#players-no').textContent = `코너 ${g.no}`;
+    sprites.loadGame(g.id).then(() => refreshGameArt(g));
     $('#players-title').textContent = g.title;
     $('#scr-players').style.setProperty('--c', g.color);
   },
@@ -405,7 +429,7 @@ screens.variant = {
     $('#variant-title').textContent = g.title;
     $('#variant-list').innerHTML = variantsOf(g, state.mode).map(v => `
       <button class="vchoice" data-v="${v.id}" data-hover>
-        <span class="vchoice-art">${VARIANT_ART[`${g.id}.${v.id}`] || VARIANT_ART[v.id] || ''}</span>
+        <span class="vchoice-art">${sprites.imgHtml(`variant-${g.id}-${v.id}`) || VARIANT_ART[`${g.id}.${v.id}`] || VARIANT_ART[v.id] || ''}</span>
         <b>${v.title}</b>
         <span>${v.desc}</span>
         <span class="card-dwell"></span>
@@ -491,7 +515,7 @@ screens.howto = {
     $('#howto-no').textContent = `코너 ${g.no}, ${state.mode}인용${v ? `, ${v.title}` : ''}`;
     setDebugLegend(g.model, g.id);
     $('#howto-title').textContent = g.title;
-    $('#howto-art').innerHTML = (v && HOWTO_ART[`${g.id}.${v.id}`]) || HOWTO_ART[g.id] || CARD_ART[g.id] || '';
+    $('#howto-art').innerHTML = howtoArt(g, v);
     const steps = Array.isArray(v?.howto) ? v.howto : g.howto || [];
     $('#howto-steps').innerHTML = steps.map(s => `<li>${s}</li>`).join('');
     const extra = v ? (typeof v.howto === 'string' ? v.howto : v.howtoSub) : state.mode === 2 ? g.howto2 : g.howto1;
@@ -551,6 +575,7 @@ screens.play = {
     } else if (tracker.mode !== state.mode || tracker.kind !== g.model) {
       tracker.reset(state.mode, g.model);
     }
+    sprites.loadGame(g.id);
     host.options = { variant: currentVariant() ? state.variant : null, ...(state.setupOpts || {}) };
     setDebugLegend(g.model, g.id);
     const inst = new mod.default();
@@ -913,6 +938,7 @@ function wire() {
   $('#pchoice-1 .pchoice-art').innerHTML = peopleArt(1);
   $('#pchoice-2 .pchoice-art').innerHTML = peopleArt(2);
   buildMenu();
+  sprites.loadCards().then(refreshCardArt);
 
   // 아무 곳이나 처음 누르면 소리 켜기
   addEventListener('pointerdown', unlock, { once: false, passive: true });

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121418" media="(prefers-color-scheme: dark)">
+<meta name="robots" content="noindex">
+<title>그림 바꾸기</title>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/controls.css">
+<link rel="stylesheet" href="css/phone.css">
+</head>
+<body class="pc ui">
+<main class="ac">
+  <header class="ac-head">
+    <div>
+      <p class="kicker">몸으로 게임하기</p>
+      <h1>그림 바꾸기</h1>
+      <p class="ac-lead"><code>img</code> 폴더에 아래 이름의 PNG 파일을 넣으면 게임에서 그 그림으로 바뀌어요. 파일이 없는 그림은 지금 그림이 그대로 나와요.</p>
+    </div>
+    <a class="dt-btn dt-btn--ghost dt-btn--s" href="./">게임 화면으로 가기</a>
+  </header>
+
+  <section class="ac-summary" aria-live="polite">
+    <p id="summary">그림 파일을 찾고 있어요</p>
+    <div class="ac-chips" role="radiogroup" aria-label="게임 고르기" id="chips"></div>
+  </section>
+
+  <div id="groups"></div>
+
+  <section class="ac-tips">
+    <h2>그림 만들 때 알아 두면 좋은 것</h2>
+    <ul>
+      <li><b>이름을 정확히:</b> 위에 적힌 이름 그대로, 영어 소문자와 빼기표(-)만 써요. 끝은 <code>.png</code>예요. 예: <code>fruit-apple.png</code></li>
+      <li><b>배경이 투명한 PNG:</b> '배경 투명'이라고 적힌 그림은 배경을 지운 PNG로 만들어요. 배경 그림(16:9)만 배경을 채워요.</li>
+      <li><b>가운데에 꽉 차게:</b> 그림은 상자 크기에 맞춰 늘리거나 줄여서 써요. 여백이 많으면 게임에서 작게 보여요.</li>
+      <li><b>방향:</b> 새는 오른쪽을 보게, 권투 장갑은 손목이 아래이고 엄지가 오른쪽에 오게 그려요. 왼손 장갑은 게임이 좌우를 뒤집어 써요.</li>
+      <li><b>그림체 맞추기:</b> 굵은 검은 외곽선과 밝은 색의 만화 그림체로 맞추면 지금 화면과 잘 어울려요.</li>
+      <li><b>다른 게임, 캐릭터를 따라 그리지 않아요:</b> 기존 게임이나 유명 캐릭터와 비슷한 그림은 저작권 문제가 생길 수 있어요.</li>
+    </ul>
+    <h2>올리는 방법</h2>
+    <ol>
+      <li>GitHub 저장소(arabi817/body-game)에서 <code>img</code> 폴더를 열고 <b>Add file, Upload files</b>를 눌러요.</li>
+      <li>그림 파일을 끌어다 놓고 <b>Commit changes</b>를 눌러요.</li>
+      <li>1~2분 뒤 게임 화면에서 <b>Ctrl+F5</b>로 새로 고치면 바뀐 그림이 나와요. 이 페이지에서 '내 그림'으로 바뀌었는지 확인할 수 있어요.</li>
+    </ol>
+  </section>
+</main>
+<script type="module" src="js/art-check.js"></script>
+</body>
+</html>

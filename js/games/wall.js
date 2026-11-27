@@ -17,6 +17,7 @@ import { clamp, lerp, roundRectPath, strokeText } from '../core/util.js';
 import { getPref, setPref } from '../core/store.js';
 import { P, MASK_W } from '../core/detectors.js';
 import { POSES, STAND, fillPose, makeWallCanvas, makeGuideCanvas, drawMiniPose } from './wall-art.js';
+import * as sprites from '../core/sprites.js';
 
 const INK = '#17131F';
 const COLORS = ['#FF4747', '#2F7BFF'];
@@ -434,6 +435,7 @@ export default class WallGame {
   }
 
   #drawStage(ctx, w, h) {
+    if (sprites.drawBg(ctx, 'bg-wall', w, h)) return;
     const g = ctx.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, '#1E1A33');
     g.addColorStop(1, '#3B3561');

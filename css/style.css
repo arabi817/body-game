@@ -1092,3 +1092,7 @@ label.set-row { cursor: pointer; }
 .pm-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-4); }
 .pm-actions [hidden] { display: none; }
 @media (max-width: 560px) { .pm { grid-template-columns: minmax(0, 1fr); } .pm-qr { max-width: 14rem; } }
+
+/* 그림 파일로 바꾼 그림 (img 폴더) */
+.card-art .art-img, .vchoice-art .art-img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.howto-art .art-img { display: block; width: 100%; height: auto; max-height: 100%; object-fit: contain; }
