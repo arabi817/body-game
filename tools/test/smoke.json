@@ -1,0 +1,91 @@
+[
+ {
+  "nav": "http://localhost:8000/?debug=1",
+  "wait": 2000
+ },
+ {
+  "eval": "window.__sleep = ms => new Promise(r => setTimeout(r, ms)); window.__until = async (f, cap = 15000) => { const t0 = performance.now(); while (!f() && performance.now() - t0 < cap) await __sleep(50); return f(); }; window.__play = async (id, mode, variant) => { const g = __game; g.state.setupOpts = null; g.state.game = (await import('./js/games/index.js')).getGame(id); g.state.mode = mode; g.state.variant = variant; g.go('play'); await __until(() => g.state.instance && g.state.playing, 15000); return g.state.instance.constructor.name; }; 1",
+  "label": "준비"
+ },
+ {
+  "eval": "(async () => { __game.go('menu'); await __sleep(800); return document.querySelectorAll('#cards .card').length; })()",
+  "label": "메뉴 카드 수"
+ },
+ {
+  "shot": "00-menu"
+ },
+ {
+  "eval": "(async () => { const c = await __play('run', 1, null); await __sleep(2500); return c; })()",
+  "label": "run 1인 "
+ },
+ {
+  "shot": "01-run-1p"
+ },
+ {
+  "eval": "(async () => { const c = await __play('face', 1, null); await __sleep(2500); return c; })()",
+  "label": "face 1인 "
+ },
+ {
+  "shot": "02-face-1p"
+ },
+ {
+  "eval": "(async () => { const c = await __play('fruit', 1, null); await __sleep(2500); return c; })()",
+  "label": "fruit 1인 "
+ },
+ {
+  "shot": "03-fruit-1p"
+ },
+ {
+  "eval": "(async () => { const c = await __play('rps', 1, 'versus'); await __sleep(2500); return c; })()",
+  "label": "rps 1인 versus"
+ },
+ {
+  "shot": "04-rps-1p-versus"
+ },
+ {
+  "eval": "(async () => { const c = await __play('flappy', 1, null); await __sleep(2500); return c; })()",
+  "label": "flappy 1인 "
+ },
+ {
+  "shot": "05-flappy-1p"
+ },
+ {
+  "eval": "(async () => { const c = await __play('wall', 1, 'solo'); await __sleep(2500); return c; })()",
+  "label": "wall 1인 solo"
+ },
+ {
+  "shot": "06-wall-1p-solo"
+ },
+ {
+  "eval": "(async () => { const c = await __play('dance', 1, null); await __sleep(2500); return c; })()",
+  "label": "dance 1인 "
+ },
+ {
+  "shot": "07-dance-1p"
+ },
+ {
+  "eval": "(async () => { const c = await __play('box', 1, 'mitt'); await __sleep(2500); return c; })()",
+  "label": "box 1인 mitt"
+ },
+ {
+  "shot": "08-box-1p-mitt"
+ },
+ {
+  "eval": "(async () => { const c = await __play('box', 1, 'fight'); await __sleep(2500); return c; })()",
+  "label": "box 1인 fight"
+ },
+ {
+  "shot": "09-box-1p-fight"
+ },
+ {
+  "eval": "(async () => { const c = await __play('box', 2, 'duel'); await __sleep(2500); return c; })()",
+  "label": "box 2인 duel"
+ },
+ {
+  "shot": "10-box-2p-duel"
+ },
+ {
+  "eval": "(async () => { __game.go('menu'); return 'ok'; })()",
+  "label": "메뉴로"
+ }
+]
