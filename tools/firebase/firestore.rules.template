@@ -1,0 +1,36 @@
+// 학기 순위표 Firestore 보안 규칙 (원본)
+// TEACHER_EMAIL 자리에 선생님 구글 메일을 넣어서 게시해요. (공개 저장소라 실제 메일은 여기에 적지 않아요)
+// 선생님이 여러 명이면 ['a@gmail.com', 'b@gmail.com'] 처럼 늘려요.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function teacher() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['TEACHER_EMAIL'];
+    }
+    function validScore(d) {
+      return d.keys().hasOnly(['board', 'sem', 'score', 'higherIsBetter', 'text', 'label', 'nick', 'cls', 'at', 'hidden'])
+        && d.board is string && d.board.size() <= 40
+        && d.sem is string && d.sem.matches('^[0-9]{4}-[12]$')
+        && d.score is number
+        && d.higherIsBetter is bool
+        && d.text is string && d.text.size() <= 40
+        && d.label is string && d.label.size() <= 8
+        && d.nick is string && d.nick.size() <= 10
+        && d.cls is string && d.cls.size() <= 8;
+    }
+    // 기록 한 줄씩 (나중에 반 대항 순위를 만들 수 있게 모두 남겨 둬요)
+    match /scores/{id} {
+      allow read: if teacher();
+      allow create: if teacher() && validScore(request.resource.data);
+      allow update: if teacher() && validScore(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nick', 'hidden']);
+      allow delete: if false;
+    }
+    // 기록판마다 상위 20개 (화면은 이 문서 하나만 읽어요)
+    match /tops/{key} {
+      allow read, write: if teacher();
+    }
+  }
+}

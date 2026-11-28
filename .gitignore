@@ -15,3 +15,6 @@ desktop.ini
 
 # 그림 바꾸기 시험용 폴더
 img-test/
+
+# 순위표 보안 규칙 배포용 사본 (실제 선생님 메일이 들어 있어서 올리지 않아요)
+tools/firebase/.deploy/
