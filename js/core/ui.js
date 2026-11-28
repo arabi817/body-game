@@ -4,6 +4,8 @@
 import { sfx } from './sound.js';
 import { sleep } from './util.js';
 import { addRecord, renameRecord, topRecords } from './store.js';
+import { cloud } from './cloud.js';
+import { whoLabel } from './board.js';
 
 const $ = sel => document.querySelector(sel);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -131,6 +133,12 @@ export async function showResult(data, { onAgain, onMenu }) {
     label: two ? `${i + 1}P` : '',
     text: p.text || '',
   }));
+  // 학기 순위표에도 올리기 (선생님이 로그인한 컴퓨터만)
+  const semester = !data.noRecord && cloud.ready();
+  if (semester) ids.forEach((id, i) => cloud.submit({
+    id, board, score: data.players[i].score, higherIsBetter: data.higherIsBetter !== false,
+    label: two ? `${i + 1}P` : '', text: data.players[i].text || '',
+  }));
 
   const panels = data.players.map((p, i) => `
     <div class="res-player ${two ? (i ? 'p2' : 'p1') : 'solo'}" data-i="${i}">
@@ -142,6 +150,7 @@ export async function showResult(data, { onAgain, onMenu }) {
       <label class="res-nick" ${data.noRecord ? 'hidden' : ''}>
         <span>닉네임 (선택)</span>
         <input type="text" maxlength="10" placeholder="${two ? `${i + 1}P` : '익명'}" data-id="${ids[i]}" autocomplete="off">
+        ${semester ? '<small class="res-nick-hint">실명 말고 별명을 써요</small>' : ''}
       </label>
     </div>`).join('');
 
@@ -155,7 +164,7 @@ export async function showResult(data, { onAgain, onMenu }) {
     <div class="res-body">
       <div class="res-players">${panels}</div>
       <aside class="res-top" ${data.noRecord ? 'hidden' : ''}>
-        <h3>오늘의 TOP 5</h3>
+        <h3>${semester ? '이번 학기 TOP 5 <small>전체 반</small>' : '오늘의 TOP 5'}</h3>
         <ol class="res-top-list"></ol>
       </aside>
     </div>
@@ -165,17 +174,30 @@ export async function showResult(data, { onAgain, onMenu }) {
       <button class="btn btn-white" data-hover id="res-menu">메인으로</button>
     </div>`;
 
+  // 이번 학기 순위(전체 반)를 받으면 그걸로, 못 받으면 이 컴퓨터의 오늘 기록으로
+  let semList = null;
   const renderTop = () => {
-    const list = topRecords(board, 5);
+    const list = semList || topRecords(board, 5);
     root.querySelector('.res-top-list').innerHTML = list.length
-      ? list.map(r => `<li class="${ids.includes(r.id) ? 'me' : ''}"><span class="nick">${esc(r.nick || r.label || '익명')}</span><b>${esc(r.text || fmt(r.score))}</b></li>`).join('')
+      ? list.map(r => `<li class="${ids.includes(r.id) ? 'me' : ''}"><span class="nick">${esc(semList ? whoLabel(r) : r.nick || r.label || '익명')}</span><b>${esc(r.text || fmt(r.score))}</b></li>`).join('')
       : '<li class="empty">아직 기록이 없어요</li>';
   };
   renderTop();
+  const fetchTop = async () => {
+    const res = await cloud.top(board, 5);
+    if (!res || !root.isConnected || !root.classList.contains('on')) return;
+    semList = res.list;
+    renderTop();
+  };
+  if (semester) { fetchTop(); setTimeout(fetchTop, 2500); }
 
   root.querySelectorAll('.res-nick input').forEach(inp => {
     inp.addEventListener('input', () => {
       renameRecord(inp.dataset.id, inp.value.trim());
+      if (semester) {
+        cloud.rename(inp.dataset.id, inp.value);
+        if (semList) semList = semList.map(r => (r.id === inp.dataset.id ? { ...r, nick: inp.value.trim() } : r));
+      }
       renderTop();
     });
     // 입력 중에는 단축키(스페이스, ESC 등)가 게임으로 가지 않게

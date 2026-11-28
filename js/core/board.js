@@ -59,3 +59,13 @@ export function renameInTop(list, id, nick, higherIsBetter, max = TOP_MAX) {
 export function removeFromTop(list, id) {
   return list.filter(e => e.id !== id);
 }
+
+// ---------- 올릴 기록 대기 목록 (인터넷이 끊겼을 때) ----------
+/** 대기 목록에 넣기 (같은 id면 바꿔 끼워서 두 번 올라가지 않게) */
+export function queueAdd(queue, item) {
+  return [...queue.filter(q => q.id !== item.id), item];
+}
+/** 아직 못 올린 기록의 닉네임 바꾸기 */
+export function queueRename(queue, id, nick) {
+  return queue.map(q => (q.id === id ? { ...q, nick: (nick || '').trim().slice(0, 10) } : q));
+}

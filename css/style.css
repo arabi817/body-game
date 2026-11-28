@@ -704,6 +704,8 @@ kbd {
   padding: calc(1.4 * var(--u)) calc(1.6 * var(--u)) calc(1.6 * var(--u));
 }
 .res-top h3 { margin: 0 0 calc(.8 * var(--u)); font-family: var(--f-title); font-weight: 400; font-size: calc(2.1 * var(--u)); color: var(--yellow); }
+.res-top h3 small { margin-left: calc(.4 * var(--u)); font-family: var(--f-body); font-size: calc(1.1 * var(--u)); color: #fff; opacity: .75; }
+.res-nick-hint { font-size: calc(1 * var(--u)); color: var(--muted); }
 .res-top-list { margin: 0; padding: 0; list-style: none; counter-reset: r; display: flex; flex-direction: column; gap: calc(.45 * var(--u)); }
 .res-top-list li { counter-increment: r; display: flex; align-items: center; gap: calc(.7 * var(--u)); font-size: calc(1.5 * var(--u)); padding: calc(.35 * var(--u)) calc(.6 * var(--u)); border-radius: calc(.6 * var(--u)); }
 .res-top-list li::before { content: counter(r); width: calc(2 * var(--u)); height: calc(2 * var(--u)); flex: none; display: flex; align-items: center; justify-content: center; font-family: var(--f-title); font-size: calc(1.15 * var(--u)); background: #fff; color: var(--ink); border-radius: 50%; }
@@ -925,6 +927,16 @@ label.set-row { cursor: pointer; }
 .rec-list .score { font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; }
 .rec-empty { padding: var(--sp-8) 0; text-align: center; color: var(--text-muted); }
 .rec-empty b { display: block; color: var(--text-strong); font-weight: var(--fw-semibold); margin-bottom: var(--sp-1); }
+
+/* 학기 순위표: 반 고르기, 지메일 안내, 기록 범위 */
+.class-picks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-2); }
+.class-picks select { width: 100%; min-width: 0; }
+.set-tip { margin-top: var(--sp-3); padding: var(--sp-4); border-radius: var(--r-card); background: var(--info-weak); }
+.set-tip b { display: block; font-weight: var(--fw-semibold); color: var(--text-strong); }
+.set-tip p { margin: var(--sp-1) 0 var(--sp-3); font-size: var(--fs-small); color: var(--text); }
+.rec-scope { display: grid; width: 100%; margin-bottom: var(--sp-2); }
+.rec-list .dt-btn { flex: none; }
+.cam-class[hidden] { display: none; }
 /* 세그먼트의 고르지 않은 칸 글자: 다크 모드에서도 대비 4.5:1이 넘게 한 단계 진하게 */
 .ui .dt-seg > label { color: var(--text); }
 

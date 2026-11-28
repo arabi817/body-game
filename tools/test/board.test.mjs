@@ -102,3 +102,18 @@ test('줄에 보일 이름', () => {
   assert.equal(whoLabel({ cls: '2-3', nick: '', label: '2P' }), '2-3반 2P');
   assert.equal(whoLabel({ cls: '', nick: '', label: '' }), '반 미정 익명');
 });
+
+import { queueAdd, queueRename } from '../../js/core/board.js';
+
+test('대기 목록: 같은 기록은 한 번만', () => {
+  let q = queueAdd([], { id: 'a', nick: '' });
+  q = queueAdd(q, { id: 'a', nick: '' });
+  q = queueAdd(q, { id: 'b', nick: '' });
+  assert.deepEqual(q.map(x => x.id), ['a', 'b']);
+});
+
+test('대기 목록: 못 올린 기록의 닉네임 바꾸기', () => {
+  const q = queueRename([{ id: 'a', nick: '' }, { id: 'b', nick: 'x' }], 'a', ' 민지 ');
+  assert.equal(q[0].nick, '민지');
+  assert.equal(q[1].nick, 'x');
+});

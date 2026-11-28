@@ -58,6 +58,7 @@
         <span>거울 모드 (좌우 반전)</span>
         <input type="checkbox" role="switch" id="cam-mirror">
       </label>
+      <div class="ui-field cam-class" id="cam-class" hidden></div>
       <p class="cam-note" id="cam-note"></p>
       <div class="cam-links">
         <button class="dt-btn dt-btn--weak dt-btn--s" id="btn-cam-settings" data-icon="gear">설정 열기</button>
@@ -205,7 +206,7 @@
   <!-- 기록 (선생님 화면, 당토 디자인) -->
   <dialog class="sheet ui" id="modal-records" aria-labelledby="records-title">
     <header class="sheet-head">
-      <h2 id="records-title">오늘의 TOP 5</h2>
+      <h2 id="records-title">기록</h2>
       <button class="dt-btn dt-btn--ghost dt-btn--icon" data-close data-icon="close" aria-label="닫기"></button>
     </header>
     <div class="sheet-body" id="records-body"></div>

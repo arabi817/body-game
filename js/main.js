@@ -21,8 +21,11 @@ import { coverRect, deviceInfo, sleep } from './core/util.js';
 import { ICON, CARD_ART, HOWTO_ART, VARIANT_ART, peopleArt } from './core/art.js';
 import { GAMES, getGame } from './games/index.js';
 import * as sprites from './core/sprites.js';
+import { cloud } from './core/cloud.js';
+import { classLabel, whoLabel } from './core/board.js';
 
 applySavedSettings();
+cloud.init(); // 학기 순위표 (설정값이 없거나 디버그 모드면 아무것도 안 해요)
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -729,6 +732,10 @@ function buildSettings() {
           <button type="button" class="dt-btn dt-btn--ghost dt-btn--xs" data-reset="games.${g.id}.">처음 값으로 되돌리기</button></div>
         ${SETTING_FIELDS[g.id].map(fieldHtml).join('')}
       </section>`).join('')}
+    ${cloud.state.enabled ? `<section class="set-group">
+      <div class="set-group-head"><h3>학기 순위표</h3></div>
+      <div id="cloud-box"></div>
+    </section>` : ''}
     <section class="set-group">
       <div class="set-group-head"><h3>되돌리기와 지우기</h3></div>
       <div class="set-actions">
@@ -740,6 +747,7 @@ function buildSettings() {
     </section>`;
 
   if (!DEBUG) fillCameraList();
+  renderCloudBox(true);
   $('#set-cam-select')?.addEventListener('change', e => {
     const v = e.target.value;
     if (v === '__phone') { openModal('modal-phone'); return; }
@@ -808,6 +816,70 @@ function onSettingChanged(path, val) {
   if (path === 'camera.mirror') $('#cam-mirror').checked = val;
 }
 
+// ---------------- 학기 순위표: 로그인, 지금 수업하는 반 ----------------
+const GRADES = [1, 2, 3], ROOMS = Array.from({ length: 15 }, (_, i) => i + 1);
+function classPickerHtml(p) {
+  const [g = '', r = ''] = (cloud.getClass() || '').split('-');
+  return `<div class="class-picks">
+    <select id="${p}-grade" aria-label="학년"><option value="">학년 미정</option>${GRADES.map(x => `<option value="${x}" ${String(x) === g ? 'selected' : ''}>${x}학년</option>`).join('')}</select>
+    <select id="${p}-room" aria-label="반"><option value="">반 미정</option>${ROOMS.map(x => `<option value="${x}" ${String(x) === r ? 'selected' : ''}>${x}반</option>`).join('')}</select></div>`;
+}
+function bindClassPicker(p) {
+  const g = $(`#${p}-grade`), r = $(`#${p}-room`);
+  if (!g || !r) return;
+  const commit = () => cloud.setClass(g.value && r.value ? `${g.value}-${r.value}` : '');
+  g.onchange = commit;
+  r.onchange = commit;
+}
+// 반을 다른 곳에서 바꿨을 때 선택 상자 값만 맞추기
+function syncClassPickers() {
+  const [g = '', r = ''] = (cloud.getClass() || '').split('-');
+  for (const p of ['set-cls', 'cam-cls']) {
+    if ($(`#${p}-grade`)) { $(`#${p}-grade`).value = g; $(`#${p}-room`).value = r; }
+  }
+}
+
+let cloudBoxSig = '';
+function renderCloudBox(force = false) {
+  const box = $('#cloud-box');
+  if (!box) return;
+  const st = cloud.state;
+  const sig = `${st.user?.email || ''}|${st.error}|${st.pending}`;
+  if (!force && sig === cloudBoxSig) return;
+  cloudBoxSig = sig;
+  box.innerHTML = !st.user ? `
+      <p class="set-info">선생님 구글 계정으로 로그인한 컴퓨터의 기록을 한 순위표로 모아요. 로그인하면 결과 화면에 이번 학기 전체 반 순위가 나와요.</p>
+      <div class="set-actions"><button type="button" class="dt-btn dt-btn--primary dt-btn--s" id="cloud-login">구글 계정으로 로그인</button></div>` : `
+      <div class="set-row"><span class="set-label"><b>로그인됨</b><small>${escapeHtml(st.user.email)}</small></span>
+        <button type="button" class="dt-btn dt-btn--weak dt-btn--s" id="cloud-logout">이 컴퓨터에서 로그아웃</button></div>
+      ${st.error === 'denied' ? `<div class="confirm" role="alert"><b>이 계정은 순위표를 쓸 수 없어요</b><p>순위표에 등록된 선생님 메일로 다시 로그인해요.</p></div>` : ''}
+      <div class="set-row stack"><span class="set-label"><b>지금 수업하는 반</b><small>기록 옆에 반 이름으로 붙어요. 수업하는 반이 바뀌면 여기나 카메라 준비 화면에서 바꿔요.</small></span>
+        ${classPickerHtml('set-cls')}</div>
+      <div class="set-tip"><b>지메일이 열려 있지 않게 해 두세요</b>
+        <p>함께 쓰는 컴퓨터라 브라우저에 구글 계정이 로그인되어 있으면 학생이 지메일을 열 수 있어요. 구글 계정만 로그아웃해도 게임 로그인은 그대로 남아요.</p>
+        <button type="button" class="dt-btn dt-btn--weak dt-btn--s" id="cloud-google-out">구글 로그아웃 창 열기</button></div>
+      ${st.pending ? `<p class="set-info">아직 못 올린 기록이 ${st.pending}개 있어요. 인터넷이 다시 연결되면 저절로 올라가요.</p>` : ''}`;
+  $('#cloud-login')?.addEventListener('click', () => cloud.signIn().catch(() => ui.toast('로그인하지 못했어요. 다시 해 주세요')));
+  $('#cloud-logout')?.addEventListener('click', () => cloud.signOut());
+  $('#cloud-google-out')?.addEventListener('click', () => window.open('https://accounts.google.com/Logout', '_blank', 'noopener'));
+  bindClassPicker('set-cls');
+}
+
+// 카메라 준비 패널: 로그인했을 때만 '지금 수업하는 반'
+let camClassSig = '';
+function renderCamClass() {
+  const box = $('#cam-class');
+  if (!box) return;
+  const on = cloud.ready();
+  const sig = String(on);
+  if (sig === camClassSig) { syncClassPickers(); return; }
+  camClassSig = sig;
+  box.hidden = !on;
+  box.innerHTML = on ? `<span>지금 수업하는 반 (학기 순위표)</span>${classPickerHtml('cam-cls')}` : '';
+  bindClassPicker('cam-cls');
+}
+cloud.onChange(() => { renderCloudBox(); renderCamClass(); syncClassPickers(); });
+
 // ---------------- 기록 창 ----------------
 function buildRecords(active = null) {
   // 기록판: 게임마다 하나 이상 (가위바위보는 방식마다 따로)
@@ -815,26 +887,66 @@ function buildRecords(active = null) {
   const cur = boards.some(b => b.key === (active || state.recordsTab)) ? active || state.recordsTab : boards[0]?.key;
   state.recordsTab = cur;
   const g = boards.find(b => b.key === cur);
+  // 학기 순위표(로그인했을 때)와 이 컴퓨터의 오늘 기록
+  const semOn = cloud.ready();
+  const scope = semOn ? state.recordsScope || 'sem' : 'today';
   const list = topRecords(cur, 5);
+  const todayHtml = list.length
+    ? `<ol class="rec-list">${list.map((r, i) => `<li><span class="rank ${i ? '' : 'first'}">${i + 1}</span><span class="nick">${escapeHtml(r.nick || r.label || '익명')}</span><span class="score">${escapeHtml(r.text || String(r.score))}</span></li>`).join('')}</ol>
+       <div class="set-actions"><button type="button" class="dt-btn dt-btn--ghost dt-btn--s" id="rec-clear">이 게임 기록 지우기</button></div>`
+    : `<div class="rec-empty"><b>오늘은 아직 기록이 없어요</b>게임을 마치면 점수가 여기에 쌓여요.</div>`;
   $('#records-body').innerHTML = `
+    ${semOn ? `<div class="dt-seg rec-scope" role="radiogroup" aria-label="기록 범위">
+        <label><input type="radio" name="rec-scope" value="sem" ${scope === 'sem' ? 'checked' : ''}><span>이번 학기 (전체 반)</span></label>
+        <label><input type="radio" name="rec-scope" value="today" ${scope === 'today' ? 'checked' : ''}><span>오늘 (이 컴퓨터)</span></label></div>`
+      : cloud.state.enabled ? '<p class="set-info">설정에서 선생님 구글 계정으로 로그인하면 이번 학기 전체 반 순위가 보여요.</p>' : ''}
     ${boards.length > 1 ? `<div class="rec-chips">${boards.map(x =>
       `<button type="button" class="dt-chip dt-chip--s" data-g="${x.key}" aria-pressed="${x.key === cur}">${x.title}</button>`).join('')}</div>`
       : `<div class="set-group-head"><h3>${g.title}</h3></div>`}
-    ${list.length
-      ? `<ol class="rec-list">${list.map((r, i) => `<li><span class="rank ${i ? '' : 'first'}">${i + 1}</span><span class="nick">${escapeHtml(r.nick || r.label || '익명')}</span><span class="score">${escapeHtml(r.text || String(r.score))}</span></li>`).join('')}</ol>
-         <div class="set-actions"><button type="button" class="dt-btn dt-btn--ghost dt-btn--s" id="rec-clear">이 게임 기록 지우기</button></div>
-         <div id="rec-confirm"></div>`
-      : `<div class="rec-empty"><b>오늘은 아직 기록이 없어요</b>게임을 마치면 점수가 여기에 쌓여요.</div>`}`;
+    ${scope === 'sem' ? '<div id="rec-sem"><p class="set-info">이번 학기 순위를 불러오고 있어요</p></div>' : todayHtml}
+    <div id="rec-confirm"></div>`;
   $$('#records-body .rec-chips button').forEach(b => b.addEventListener('click', () => buildRecords(b.dataset.g)));
   $('#records-body .rec-chips [aria-pressed="true"]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  $$('#records-body input[name="rec-scope"]').forEach(r => r.addEventListener('change', () => { state.recordsScope = r.value; buildRecords(cur); }));
   const clear = $('#rec-clear');
   if (clear) clear.onclick = () => {
     const n = countRecords(cur);
     askInline('#rec-confirm', {
-      title: `'${g.title}' 기록 ${n}개를 지울까요?`, desc: '지운 뒤에는 되돌릴 수 없어요.', ok: `기록 ${n}개 지우기`,
+      title: `'${g.title}' 기록 ${n}개를 지울까요?`, desc: '이 컴퓨터의 오늘 기록만 지워요. 지운 뒤에는 되돌릴 수 없어요.', ok: `기록 ${n}개 지우기`,
       run: () => { clearRecords(cur); buildRecords(cur); ui.toast(`기록 ${n}개를 지웠어요`); },
     });
   };
+  if (scope === 'sem') fillSemesterRecords(cur);
+}
+
+// 기록 창의 이번 학기 순위 (줄마다 지우기: 장난스러운 닉네임 같은 것)
+async function fillSemesterRecords(cur) {
+  const res = await cloud.top(cur, 20);
+  const box = $('#rec-sem');
+  if (!box || state.recordsTab !== cur) return;
+  if (!res) {
+    box.innerHTML = '<div class="rec-empty"><b>순위를 불러오지 못했어요</b>인터넷 연결을 확인하고 기록 창을 다시 열어 주세요.</div>';
+    return;
+  }
+  if (!res.list.length) {
+    box.innerHTML = '<div class="rec-empty"><b>이번 학기에는 아직 기록이 없어요</b>게임을 마치면 점수가 여기에 쌓여요.</div>';
+    return;
+  }
+  box.innerHTML = `<ol class="rec-list">${res.list.map((r, i) => `<li><span class="rank ${i ? '' : 'first'}">${i + 1}</span>
+    <span class="nick">${escapeHtml(whoLabel(r))}</span><span class="score">${escapeHtml(r.text || String(r.score))}</span>
+    <button type="button" class="dt-btn dt-btn--ghost dt-btn--xs" data-del="${i}" aria-label="${escapeHtml(whoLabel(r))} 기록 지우기">지우기</button></li>`).join('')}</ol>`;
+  box.querySelectorAll('[data-del]').forEach(btn => btn.addEventListener('click', () => {
+    const r = res.list[+btn.dataset.del];
+    askInline('#rec-confirm', {
+      title: `'${whoLabel(r)}' 기록을 순위표에서 지울까요?`, desc: '장난스러운 닉네임 같은 기록을 지울 때 써요. 지운 뒤에는 되돌릴 수 없어요.', ok: '기록 지우기',
+      run: async () => {
+        const ok = await cloud.remove(cur, res.sem, r.id);
+        $('#rec-confirm').innerHTML = '';
+        buildRecords(cur);
+        ui.toast(ok ? '순위표에서 지웠어요' : '지우지 못했어요. 인터넷 연결을 확인해 주세요');
+      },
+    });
+  }));
 }
 
 const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
