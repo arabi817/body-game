@@ -34,5 +34,5 @@ createServer(async (req, res) => {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('없는 파일이에요');
   }
 }).listen(port, '127.0.0.1', () => {
-  console.log(`\n  몸으로 게임하기 - 내 컴퓨터 서버가 켜졌어요\n\n    게임 주소   : http://localhost:${port}/\n    디버그 모드 : http://localhost:${port}/?debug=1\n    그림 확인   : http://localhost:${port}/art-check.html\n\n  끄려면 Ctrl + C\n`);
+  console.log(`\n  들썩들썩 챌린지 - 내 컴퓨터 서버가 켜졌어요\n\n    게임 주소   : http://localhost:${port}/\n    디버그 모드 : http://localhost:${port}/?debug=1\n    그림 확인   : http://localhost:${port}/art-check.html\n\n  끄려면 Ctrl + C\n`);
 });

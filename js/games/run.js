@@ -375,7 +375,7 @@ export default class RunGame {
     ctx.textBaseline = 'middle';
     for (let m = Math.floor(camX / boardM) * boardM; m < camX + w / ppm + boardM; m += boardM) {
       const x = (m - camX) * ppm;
-      ctx.fillText((m / boardM) % 2 ? '팔을 힘차게!' : '몸으로 게임하기', x, standBot + h * 0.031);
+      ctx.fillText((m / boardM) % 2 ? '팔을 힘차게!' : '들썩들썩 챌린지', x, standBot + h * 0.031);
     }
   }
 

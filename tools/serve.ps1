@@ -46,7 +46,7 @@ try {
 }
 
 Write-Host ""
-Write-Host "  몸으로 게임하기 - 내 컴퓨터 서버가 켜졌어요" -ForegroundColor Green
+Write-Host "  들썩들썩 챌린지 - 내 컴퓨터 서버가 켜졌어요" -ForegroundColor Green
 Write-Host ""
 Write-Host "    게임 주소      : http://localhost:$Port/"
 Write-Host "    디버그 모드    : http://localhost:$Port/?debug=1   (카메라 없이 키보드로 시험)"

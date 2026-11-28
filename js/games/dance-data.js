@@ -174,7 +174,7 @@ export function poseError(refAng, stuAng, minArms = 3) {
 // ---------------------------------------------------------
 export function validate(obj) {
   if (!obj || typeof obj !== 'object') return '안무 파일이 아니에요';
-  if (obj.format !== FORMAT) return "'몸으로 게임하기' 안무 파일이 아니에요";
+  if (obj.format !== FORMAT) return "'들썩들썩 챌린지' 안무 파일이 아니에요";
   if (!Array.isArray(obj.frames) || obj.frames.length < 4) return '안무 장면이 너무 적어요';
   if (!(obj.fps > 0 && obj.fps <= 60)) return '안무 파일의 장면 수(fps)가 이상해요';
   if (obj.frames.some(f => !Array.isArray(f) || f.length !== FRAME_LEN || f.some(v => v !== null && typeof v !== 'number'))) return '안무 파일 안의 좌표가 이상해요';
