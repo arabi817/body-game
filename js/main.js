@@ -859,7 +859,9 @@ function renderCloudBox(force = false) {
         <p>함께 쓰는 컴퓨터라 브라우저에 구글 계정이 로그인되어 있으면 학생이 지메일을 열 수 있어요. 구글 계정만 로그아웃해도 게임 로그인은 그대로 남아요.</p>
         <button type="button" class="dt-btn dt-btn--weak dt-btn--s" id="cloud-google-out">구글 로그아웃 창 열기</button></div>
       ${st.pending ? `<p class="set-info">아직 못 올린 기록이 ${st.pending}개 있어요. 인터넷이 다시 연결되면 저절로 올라가요.</p>` : ''}`;
-  $('#cloud-login')?.addEventListener('click', () => cloud.signIn().catch(() => ui.toast('로그인하지 못했어요. 다시 해 주세요')));
+  $('#cloud-login')?.addEventListener('click', () => cloud.signIn()
+    .then(r => { if (r === 'blocked') ui.toast('로그인 창이 막혔어요. 주소창 오른쪽에서 팝업을 허용하고 다시 눌러 주세요'); })
+    .catch(e => { console.warn('[cloud] 로그인 실패', e?.code || e); ui.toast('로그인하지 못했어요. 다시 눌러 주세요'); }));
   $('#cloud-logout')?.addEventListener('click', () => cloud.signOut());
   $('#cloud-google-out')?.addEventListener('click', () => window.open('https://accounts.google.com/Logout', '_blank', 'noopener'));
   bindClassPicker('set-cls');

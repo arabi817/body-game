@@ -104,7 +104,6 @@ export const cloud = {
       const a = app.initializeApp(FIREBASE_CONFIG);
       fb = { au, fs, auth: au.getAuth(a), db: fs.getFirestore(a) };
       this.state.enabled = true;
-      au.getRedirectResult(fb.auth).catch(() => {});
       au.onAuthStateChanged(fb.auth, u => {
         this.state.user = u ? { email: u.email || '' } : null;
         this.state.error = '';
@@ -119,15 +118,20 @@ export const cloud = {
     }
   },
 
+  /** 로그인 창(팝업) 열기. 버튼을 누를 때 불러야 팝업이 막히지 않아요.
+   *  페이지를 통째로 넘기는 방식(리다이렉트)은 요즘 브라우저의 저장소 분리 때문에 github.io에서 실패해서 쓰지 않아요.
+   *  돌려주는 값: 'ok' | 'closed'(사용자가 창을 닫음) | 'blocked'(팝업 막힘) */
   async signIn() {
-    if (!fb) return;
+    if (!fb) return 'closed';
     const p = new fb.au.GoogleAuthProvider();
     p.setCustomParameters({ prompt: 'select_account' });
     try {
       await fb.au.signInWithPopup(fb.auth, p);
+      return 'ok';
     } catch (e) {
-      if (e?.code === 'auth/popup-blocked') return fb.au.signInWithRedirect(fb.auth, p);
-      if (e?.code !== 'auth/popup-closed-by-user' && e?.code !== 'auth/cancelled-popup-request') throw e;
+      if (e?.code === 'auth/popup-blocked') return 'blocked';
+      if (e?.code === 'auth/popup-closed-by-user' || e?.code === 'auth/cancelled-popup-request') return 'closed';
+      throw e;
     }
   },
   async signOut() { if (fb) await fb.au.signOut(fb.auth); },
