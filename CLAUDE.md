@@ -17,6 +17,7 @@
 - 판정 수치와 설정 화면 항목: `js/config.js`
 - 새 게임: `js/games/새게임.js`(init/start/update/render/end) + `js/games/index.js` 등록
 - 그림 바꾸기 자리: `js/core/sprites.js`의 `SLOTS` (추가하면 `img/README.md`도 다시 만들기)
+- 학기 순위표: 계산은 `js/core/board.js`(시험 `node --test tools/test/board.test.mjs`), Firebase 연결은 `js/core/cloud.js`, 설정값 `js/cloud-config.js`, 보안 규칙 원본 `tools/firebase/firestore.rules.template`. 선생님 메일은 저장소에 넣지 않아요.
 - 선생님 화면은 당토 디자인(`.ui`, `css/tokens.css`, `css/controls.css`), 게임 화면은 `var(--u)` 단위의 예능 스타일. 화면 글에 가운데 점과 긴 대시를 쓰지 않아요.
 
 ## 시험
