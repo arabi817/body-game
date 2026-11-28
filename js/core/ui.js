@@ -119,6 +119,29 @@ export function pause(info) {
 //    winner: 0 | 1 | -1(무승부)        2인용만
 //  }
 //  onAgain(), onMenu() : 버튼을 눌렀을 때
+// 창이 낮아서 아래 버튼이 잘리면, 그 화면만 크기 단위(--u)를 줄여서 딱 맞춰요
+// (--u는 화면 비율만 보고 정해져서, 내용이 많은 결과 화면은 16:9에서도 아래가 넘칠 수 있어요)
+function unitPx(el) {
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:absolute;visibility:hidden;width:calc(100 * var(--u));height:0';
+  el.appendChild(probe);
+  const px = probe.getBoundingClientRect().width / 100;
+  probe.remove();
+  return px;
+}
+export function fitScreen(root, lastSel) {
+  root.style.removeProperty('--u');
+  for (let i = 0; i < 4; i++) {
+    const last = root.querySelector(lastSel);
+    if (!last || !root.classList.contains('on')) return;
+    const need = last.getBoundingClientRect().bottom + (parseFloat(getComputedStyle(last).marginBottom) || 0) - root.getBoundingClientRect().top;
+    const have = root.clientHeight;
+    if (need <= have + 0.5) return;
+    root.style.setProperty('--u', `${(unitPx(root) * have / need).toFixed(2)}px`);
+  }
+}
+let fitBound = false;
+
 export async function showResult(data, { onAgain, onMenu }) {
   const root = $('#scr-result');
   const fmt = data.format || (n => String(n));
@@ -148,9 +171,8 @@ export async function showResult(data, { onAgain, onMenu }) {
       <div class="res-title"><span class="res-title-tag">칭호</span><span class="res-title-text">${esc(p.title || '')}</span></div>
       ${p.note ? `<p class="res-note">${esc(p.note)}</p>` : ''}
       <label class="res-nick" ${data.noRecord ? 'hidden' : ''}>
-        <span>닉네임 (선택)</span>
+        <span>${semester ? '닉네임 (선택, 실명 말고 별명)' : '닉네임 (선택)'}</span>
         <input type="text" maxlength="10" placeholder="${two ? `${i + 1}P` : '익명'}" data-id="${ids[i]}" autocomplete="off">
-        ${semester ? '<small class="res-nick-hint">실명 말고 별명을 써요</small>' : ''}
       </label>
     </div>`).join('');
 
@@ -183,6 +205,12 @@ export async function showResult(data, { onAgain, onMenu }) {
       : '<li class="empty">아직 기록이 없어요</li>';
   };
   renderTop();
+  fitScreen(root, '.res-actions');
+  if (!fitBound) {
+    fitBound = true;
+    let t = 0;
+    addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { const r = $('#scr-result'); if (r.classList.contains('on')) fitScreen(r, '.res-actions'); }, 150); });
+  }
   const fetchTop = async () => {
     const res = await cloud.top(board, 5);
     if (!res || !root.isConnected || !root.classList.contains('on')) return;

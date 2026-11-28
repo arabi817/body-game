@@ -664,7 +664,7 @@ function openModal(id) {
   const dlg = $(`#${id}`);
   state.modal = id;
   pointer.setEnabled(false);
-  if (id === 'modal-settings') buildSettings();
+  if (id === 'modal-settings') buildSettings(true);
   if (id === 'modal-records') buildRecords();
   if (id === 'modal-phone') { phone.start(); drawPhoneQr(); updatePhoneUi(); }
   if (!dlg.open) dlg.showModal();
@@ -706,14 +706,24 @@ function fieldHtml(f) {
     <div class="set-range"><input type="range" min="${f.min}" max="${f.max}" step="${f.step}" value="${v}" aria-labelledby="${id}-l"><output>${escapeHtml(showValue(f, v))}</output></div></div>`;
 }
 
-function buildSettings() {
+// 설정은 묶음(탭)으로: 기본, 학기 순위표, 게임마다 하나. 고른 묶음만 보여요
+// fresh = 방금 연 것. 게임을 고르는 중이거나 그 게임 화면에서 열면 그 게임 묶음부터
+function buildSettings(fresh = false) {
   const games = GAMES.filter(g => g.ready && SETTING_FIELDS[g.id]);
+  const tabs = [['common', '기본'], ...(cloud.state.enabled ? [['cloud', '학기 순위표']] : []), ...games.map(g => [g.id, g.title])];
+  const inGame = ['players', 'variant', 'setup', 'howto', 'play', 'result'].includes(state.screen) && state.game && SETTING_FIELDS[state.game.id];
+  if (fresh && inGame) state.settingsTab = state.game.id;
+  if (!tabs.some(t => t[0] === state.settingsTab)) state.settingsTab = 'common';
+  const tab = state.settingsTab;
+  const show = k => (k === tab ? '' : 'hidden');
+  $('#settings-tabs').innerHTML = `<div class="rec-chips" role="group" aria-label="설정 묶음">${tabs.map(([k, t]) =>
+    `<button type="button" class="dt-chip dt-chip--s" data-tab="${k}" aria-pressed="${k === tab}">${t}</button>`).join('')}</div>`;
   const common = SETTING_FIELDS.common.filter(f => !f.game || getGame(f.game)?.ready);
   const detectNow = det.active
     ? `지금 ${({ pose: '몸', face: '얼굴', gesture: '손' })[det.active.kind]} 인식 중이고, ${det.delegate === 'GPU' ? '그래픽 가속(GPU)' : 'CPU'}로 돌아가요.`
     : DEBUG ? '디버그 모드라서 가짜 인식을 써요.' : '아직 인식을 준비하고 있어요.';
   $('#settings-body').innerHTML = `
-    <section class="set-group">
+    <section class="set-group" data-tab="common" ${show('common')}>
       <div class="set-group-head"><h3>카메라</h3></div>
       <label class="set-row stack">
         <span class="set-label"><b>쓸 카메라</b><small>${DEBUG ? '디버그 모드에서는 카메라를 쓰지 않아요.' : '카메라가 여러 개면 여기서 바꿔요.'}</small></span>
@@ -721,22 +731,22 @@ function buildSettings() {
       </label>
       ${fieldHtml({ path: 'camera.mirror', label: '거울 모드 (좌우 반전)', type: 'toggle', hint: '학생이 거울을 보듯 움직일 수 있어요.' })}
     </section>
-    <section class="set-group">
+    <section class="set-group" data-tab="common" ${show('common')}>
       <div class="set-group-head"><h3>인식과 화면</h3></div>
       ${common.map(fieldHtml).join('')}
       <p class="set-info">${detectNow}</p>
     </section>
     ${games.map(g => `
-      <section class="set-group">
+      <section class="set-group" data-tab="${g.id}" ${show(g.id)}>
         <div class="set-group-head"><h3>${g.title}</h3>
           <button type="button" class="dt-btn dt-btn--ghost dt-btn--xs" data-reset="games.${g.id}.">처음 값으로 되돌리기</button></div>
         ${SETTING_FIELDS[g.id].map(fieldHtml).join('')}
       </section>`).join('')}
-    ${cloud.state.enabled ? `<section class="set-group">
+    ${cloud.state.enabled ? `<section class="set-group" data-tab="cloud" ${show('cloud')}>
       <div class="set-group-head"><h3>학기 순위표</h3></div>
       <div id="cloud-box"></div>
     </section>` : ''}
-    <section class="set-group">
+    <section class="set-group" data-tab="common" ${show('common')}>
       <div class="set-group-head"><h3>되돌리기와 지우기</h3></div>
       <div class="set-actions">
         <button type="button" class="dt-btn dt-btn--weak dt-btn--s" data-ask="reset">모든 설정 처음 값으로</button>
@@ -748,6 +758,13 @@ function buildSettings() {
 
   if (!DEBUG) fillCameraList();
   renderCloudBox(true);
+  $$('#settings-tabs [data-tab]').forEach(b => b.addEventListener('click', () => {
+    state.settingsTab = b.dataset.tab;
+    $$('#settings-tabs [data-tab]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    $$('#settings-body .set-group[data-tab]').forEach(sec => (sec.hidden = sec.dataset.tab !== b.dataset.tab));
+    $('#settings-body').scrollTop = 0;
+  }));
+  if (fresh) $('#settings-body').scrollTop = 0;
   $('#set-cam-select')?.addEventListener('change', e => {
     const v = e.target.value;
     if (v === '__phone') { openModal('modal-phone'); return; }

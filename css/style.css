@@ -705,7 +705,6 @@ kbd {
 }
 .res-top h3 { margin: 0 0 calc(.8 * var(--u)); font-family: var(--f-title); font-weight: 400; font-size: calc(2.1 * var(--u)); color: var(--yellow); }
 .res-top h3 small { margin-left: calc(.4 * var(--u)); font-family: var(--f-body); font-size: calc(1.1 * var(--u)); color: #fff; opacity: .75; }
-.res-nick-hint { font-size: calc(1 * var(--u)); color: var(--muted); }
 .res-top-list { margin: 0; padding: 0; list-style: none; counter-reset: r; display: flex; flex-direction: column; gap: calc(.45 * var(--u)); }
 .res-top-list li { counter-increment: r; display: flex; align-items: center; gap: calc(.7 * var(--u)); font-size: calc(1.5 * var(--u)); padding: calc(.35 * var(--u)) calc(.6 * var(--u)); border-radius: calc(.6 * var(--u)); }
 .res-top-list li::before { content: counter(r); width: calc(2 * var(--u)); height: calc(2 * var(--u)); flex: none; display: flex; align-items: center; justify-content: center; font-family: var(--f-title); font-size: calc(1.15 * var(--u)); background: #fff; color: var(--ink); border-radius: 50%; }
@@ -889,6 +888,11 @@ dialog.sheet[open] { display: flex; flex-direction: column; animation: sheetIn v
 .dt-btn--icon svg { width: 1.25rem; height: 1.25rem; }
 
 .set-group { margin-top: var(--sp-6); }
+.set-group[hidden] { display: none; }
+/* 설정 묶음 탭: 제목 아래에 고정, 내용만 스크롤 */
+.sheet-tabs { padding: 0 var(--sp-6); border-bottom: 1px solid var(--line); }
+.sheet-tabs:empty { display: none; }
+.sheet-tabs .rec-chips { margin: var(--sp-1) 0 var(--sp-3); }
 .set-group:first-child { margin-top: var(--sp-2); }
 .set-group-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 2rem; }
 .set-group-head h3 { font-size: var(--fs-small); font-weight: var(--fw-semibold); color: var(--text-muted); letter-spacing: 0; }
