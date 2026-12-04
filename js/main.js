@@ -298,7 +298,7 @@ function updatePhoneUi() {
     waiting: 'QR을 찍고 휴대폰에서 연결하기를 눌러 주세요.',
     live: phoneLatencyText(),
     lost: '휴대폰 화면이 켜져 있는지 확인해 주세요. 다시 연결되면 저절로 이어져요.',
-    error: (phone.text || '').includes('막혔') ? '같은 와이파이에 연결하거나 휴대폰 핫스팟으로 시험해 보세요.' : '',
+    error: (phone.text || '').includes('막혔') ? '휴대폰이 LTE(데이터)면 와이파이를 켜고 학교 와이파이에 연결한 뒤 휴대폰 페이지를 새로 고쳐 주세요.' : '',
   }[st] || '';
   $('#pm-status-text').textContent = st === 'live' ? '휴대폰 카메라를 쓰고 있어요' : phone.text || '연결을 준비하고 있어요';
   $('#pm-status-sub').textContent = sub;

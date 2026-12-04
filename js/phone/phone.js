@@ -100,7 +100,7 @@ function dial() {
   // 컴퓨터는 찾았는데 영상 길이 안 열리면 (학교망 방화벽)
   setTimeout(() => {
     if (call === c && !['connected', 'completed'].includes(pc.iceConnectionState) && !stopped) {
-      setStatus('error', '컴퓨터는 찾았는데 영상이 가는 길이 막혔어요', '같은 와이파이에 연결하거나 휴대폰 핫스팟으로 다시 시험해 보세요. 컴퓨터 화면의 안내도 봐 주세요.');
+      setStatus('error', '컴퓨터는 찾았는데 영상이 가는 길이 막혔어요', 'LTE(데이터)로 연결했다면 와이파이를 켜고 컴퓨터와 같은 학교 와이파이에 연결한 뒤 이 페이지를 새로 고쳐 주세요.');
     }
   }, CONFIG.phone.iceTimeoutSec * 1000);
   pc.addEventListener('iceconnectionstatechange', () => {

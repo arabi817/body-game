@@ -57,7 +57,7 @@ async function start() {
     $('#s-drops').textContent = `${rx.drops}번`;
   });
   rx.addEventListener('blocked', () => {
-    const sub = '학교망이 휴대폰과 컴퓨터의 직접 연결을 막고 있어요. 휴대폰을 컴퓨터와 같은 와이파이에 연결하거나, 컴퓨터를 휴대폰 핫스팟에 연결해서 다시 시험해 보세요.';
+    const sub = '휴대폰과 컴퓨터가 서로 다른 망(LTE와 학교망 등)이라 직접 연결이 막혔어요. 휴대폰을 학교 와이파이에 연결하고 휴대폰 페이지를 새로 고쳐 다시 시험해 보세요.';
     overlay('영상이 오는 길이 막혔어요', sub);
     setStatus('error', '휴대폰은 찾았는데 영상이 오는 길이 막혔어요', sub);
     $('#verdict').dataset.level = 'slow';
