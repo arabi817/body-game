@@ -1112,3 +1112,14 @@ label.set-row { cursor: pointer; }
 /* 그림 파일로 바꾼 그림 (img 폴더) */
 .card-art .art-img, .vchoice-art .art-img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .howto-art .art-img { display: block; width: 100%; height: auto; aspect-ratio: 840 / 520; object-fit: contain; } /* 세로로 긴 그림도 방법 그림 비율 상자 안에 */
+
+/* 게임 이름(들썩들썩 챌린지): 검은고딕은 '들, 썩, 챌'처럼 획이 많은 글자에서 자음과 모음이 붙어 보여요.
+   획 사이 여백이 큰 도현으로 바꿔요 (다른 자막은 그대로 검은고딕).
+   안쪽 검은 테두리를 두껍게 해서 획 사이 좁은 틈을 검게 채워요. 얇으면 바깥 흰 테두리가 틈으로 비쳐 보여요. */
+.op-mini, .op-title .ch, .menu-logo { font-family: 'Do Hyeon', var(--f-title); letter-spacing: .04em; }
+.op-mini::after, .menu-logo::after { -webkit-text-stroke-width: .27em; }
+.op-mini::before, .menu-logo::before { -webkit-text-stroke-width: .41em; }
+/* 큰 제목은 글자마다 따로 붙인 스티커라, 흰 테두리가 옆 글자를 파고들지 않게 조금 얇게 + 글자 사이 띄우기 */
+.op-title .ch { margin: 0 .06em; }
+.op-title .ch::after { -webkit-text-stroke-width: .24em; }
+.op-title .ch::before { -webkit-text-stroke-width: .32em; }
